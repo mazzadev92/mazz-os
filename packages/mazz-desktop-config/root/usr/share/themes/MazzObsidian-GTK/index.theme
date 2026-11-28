@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=MazzObsidian-GTK
+Comment=MAZZ AENGENIUM Living Engineering GTK3/4 Theme
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=MazzObsidian-GTK
+IconTheme=mazz-obsidian
+CursorTheme=Bibata-Modern-Classic

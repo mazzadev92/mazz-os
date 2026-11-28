@@ -1,0 +1,5 @@
+[General]
+LogoPath=/usr/share/pixmaps/mazz/bioforge-leaf.png
+Website=https://mazz-aengenium.mazz.workers.dev
+Variant=Engineering Tomorrow (Living Engineering)
+UseOSReleaseVersion=true

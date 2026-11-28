@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MAZZ — Mouvement réduit (Basculer)
+Comment=Active ou désactive les animations système (accessibilité & mode économie)
+Exec=/usr/local/bin/mazz-reduced-motion toggle
+Icon=mazz-os
+Terminal=false
+Categories=Settings;Accessibility;

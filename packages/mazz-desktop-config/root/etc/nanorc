@@ -1,0 +1,12 @@
+# MAZZ OS — nano colors aligned to Obsidian / Sage / Champagne / Copper
+set titlecolor black,yellow
+set statuscolor black,green
+set selectedcolor black,yellow
+set stripecolor ,black
+set numbercolor green,black
+set keycolor yellow,black
+set functioncolor green,black
+set linenumbers
+set softwrap
+set tabsize 4
+set tabstospaces

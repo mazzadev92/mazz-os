@@ -1,0 +1,79 @@
+/* MAZZ OS — GTK3 Theme recolored strictly to AGENTS.md official palette (inherits Breeze-Dark) */
+@import url("/usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css");
+
+@define-color theme_bg_color #090D0A;
+@define-color theme_fg_color #FDFCF6;
+@define-color theme_base_color #121714;
+@define-color theme_text_color #FDFCF6;
+@define-color theme_selected_bg_color #C9A57A;
+@define-color theme_selected_fg_color #060907;
+@define-color insensitive_bg_color #0D130F;
+@define-color insensitive_fg_color #6B8F7A;
+@define-color insensitive_base_color #0D130F;
+@define-color theme_unfocused_bg_color #090D0A;
+@define-color theme_unfocused_fg_color #D8CAB7;
+@define-color theme_unfocused_base_color #0D130F;
+@define-color theme_unfocused_selected_bg_color #123C2C;
+@define-color theme_unfocused_selected_fg_color #FDFCF6;
+@define-color borders #1D2A22;
+@define-color unfocused_borders #1D2A22;
+@define-color warning_color #A87D54;
+@define-color error_color #A87D54;
+@define-color success_color #94B89A;
+@define-color accent_bg_color #C9A57A;
+@define-color accent_fg_color #060907;
+
+window, .background {
+  background-color: #090D0A;
+  color: #FDFCF6;
+}
+
+headerbar, .titlebar, menubar, toolbar {
+  background-color: #0D130F;
+  color: #FDFCF6;
+  border-color: #1D2A22;
+}
+
+entry, textview, treeview, list {
+  background-color: #121714;
+  color: #FDFCF6;
+  border-color: #1D2A22;
+  border-radius: 4px;
+}
+
+entry:focus, button:focus {
+  border-color: #C9A57A;
+  box-shadow: 0 0 0 1px #C9A57A;
+}
+
+button {
+  background-color: #121714;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
+}
+
+button:hover {
+  border-color: #94B89A;
+}
+
+button.suggested-action {
+  background-color: #C9A57A;
+  color: #060907;
+  border-color: #C9A57A;
+}
+
+button.destructive-action {
+  background-color: #A87D54;
+  color: #060907;
+  border-color: #A87D54;
+}
+
+selection, *:selected {
+  background-color: #C9A57A;
+  color: #060907;
+}
+
+progressbar progress, scale highlight {
+  background-color: #C9A57A;
+}

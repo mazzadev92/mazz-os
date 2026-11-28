@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bienvenue sur MAZZ OS</title>
+<style>
+  :root {
+    --bg: #090D0A; --raised: #0D130F; --surface: #121714; --border: #1D2A22;
+    --sage: #94B89A; --eucalyptus: #6B8F7A; --champagne: #C9A57A;
+    --stone: #D8CAB7; --ivory: #FDFCF6; --copper: #A87D54;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ivory); font-family: "Instrument Sans", sans-serif; line-height: 1.6; }
+  main { max-width: 920px; margin: 40px auto; padding: 0 24px; }
+  header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+  header img { width: 72px; height: 72px; }
+  h1 { font-family: "Unbounded", sans-serif; font-weight: 300; margin: 0; font-size: 28px; }
+  .tag { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--champagne); letter-spacing: 2px; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; }
+  .card h2 { font-family: "Sora", sans-serif; font-size: 16px; margin: 0 0 8px; color: var(--champagne); }
+  .card p { margin: 0 0 10px; color: var(--stone); font-size: 14px; }
+  code { font-family: "JetBrains Mono", monospace; background: var(--raised); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; color: var(--sage); font-size: 12px; }
+  footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--eucalyptus); font-family: "JetBrains Mono", monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="file:///usr/share/pixmaps/mazz/bioforge-leaf.png" alt="MAZZ OS">
+    <div>
+      <div class="tag">MAZZ ÆNGENIUM // LIVING ENGINEERING</div>
+      <h1>Bienvenue sur MAZZ OS</h1>
+    </div>
+  </header>
+  <section class="grid">
+    <div class="card">
+      <h2>01 · Installer des logiciels</h2>
+      <p>Ouvre <strong>Discover</strong> depuis le menu pour installer des applications APT et Flatpak (Flathub préconfiguré), ou double-clique sur un fichier <code>.deb</code> ou <code>.AppImage</code>.</p>
+    </div>
+    <div class="card">
+      <h2>02 · Packs métiers & généralistes</h2>
+      <p>Installe une discipline en une commande : <code>sudo apt install mazz-dev</code>, <code>mazz-cad-mech</code>, <code>mazz-apps-office</code> ou <code>mazz-apps-media</code>.</p>
+    </div>
+    <div class="card">
+      <h2>03 · Snapshots Btrfs</h2>
+      <p>Crée un instantané avant toute expérimentation : <code>sudo snapper -c root create -d "avant-test"</code>. En cas d'imprévu, redémarre dessus depuis GRUB.</p>
+    </div>
+    <div class="card">
+      <h2>04 · Accessibilité & profil VM</h2>
+      <p>Utilise l'entrée <strong>MAZZ — Mouvement réduit</strong> du menu ou <code>mazz-reduced-motion</code> pour couper toute animation en un clic.</p>
+    </div>
+  </section>
+  <footer>MAZZ OS — Basé sur Debian 13 (Trixie) · Zéro télémétrie · 100 % hors-ligne après installation.</footer>
+</main>
+</body>
+</html>
