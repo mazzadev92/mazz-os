@@ -1,0 +1,231 @@
+name: Build MAZZ OS ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      milestone:
+        description: "Jalon cible (core | seed | sprout)"
+        required: false
+        default: "core"
+      run_smoke_test:
+        description: "Executer le smoke test QEMU BIOS + UEFI"
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches:
+      - main
+      - phase-1-iso-core
+      - phase-2-identity
+      - phase-4-tools
+    paths:
+      - "iso-config/**"
+      - "packages/**"
+      - "labs/**"
+      - "scripts/**"
+      - ".github/workflows/build-iso.yml"
+      - "Makefile"
+
+env:
+  MILESTONE: ${{ inputs.milestone || 'core' }}
+  ISO_NAME_PREFIX: "mazz-os-v0.1.0-core-amd64"
+  # Plafond strict en octets (CORE: 2.6 Go, SEED: 3.0 Go, SPROUT: 3.4 Go)
+  ISO_MAX_BYTES: "2600000000"
+
+jobs:
+  lint:
+    name: Repository Lint & Privacy Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python YAML & ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-yaml
+
+      - name: Run make lint
+        run: make lint
+
+  build-iso:
+    name: Build Hybrid ISO (Debian 13 Trixie)
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          echo "=== Espace avant nettoyage ==="
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          echo "=== Espace apres nettoyage ==="
+          df -h /
+
+      - name: Restore live-build APT cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            iso-config/cache/packages.bootstrap
+            iso-config/cache/packages.chroot
+          key: lb-trixie-${{ env.MILESTONE }}-${{ hashFiles('iso-config/config/package-lists/**', 'iso-config/auto/config') }}
+          restore-keys: |
+            lb-trixie-${{ env.MILESTONE }}-
+            lb-trixie-
+
+      - name: Build ISO inside privileged debian:trixie container
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          chmod +x iso-config/auto/config iso-config/config/hooks/normal/*.hook.chroot
+          docker run --rm --privileged \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -v /dev:/dev \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e ISO_NAME_PREFIX="${ISO_NAME_PREFIX}" \
+            -e ISO_MAX_BYTES="${ISO_MAX_BYTES}" \
+            debian:trixie \
+            bash -euo pipefail -c '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends \
+                live-build debootstrap squashfs-tools xorriso \
+                dosfstools mtools isolinux syslinux-common syslinux-efi \
+                grub-pc-bin grub-efi-amd64-bin grub-common \
+                ca-certificates curl gnupg
+
+              cd /work/iso-config
+              lb clean --binary --chroot --stage || true
+              lb config
+              lb build 2>&1 | tee /work/artifacts/build.log
+
+              ISO_FOUND=$(ls -1 *.iso 2>/dev/null | head -n 1 || true)
+              if [ -z "$ISO_FOUND" ]; then
+                echo "[ERREUR] Aucune ISO produite par live-build." >&2
+                exit 1
+              fi
+
+              OUT_ISO="/work/artifacts/${ISO_NAME_PREFIX}.iso"
+              mv "$ISO_FOUND" "$OUT_ISO"
+
+              # Manifeste des paquets installés dans le chroot
+              if [ -f binary/live/filesystem.packages ]; then
+                cp binary/live/filesystem.packages /work/artifacts/packages.manifest
+              else
+                chroot chroot dpkg-query -W -f="${Package}\t${Version}\t${Installed-Size}\n" > /work/artifacts/packages.manifest || true
+              fi
+
+              # Journal éventuel de replis (VBox / grub-btrfs)
+              if [ -f chroot/var/log/mazz-build-fallbacks.log ]; then
+                cp chroot/var/log/mazz-build-fallbacks.log /work/artifacts/fallbacks.log
+              else
+                echo "NONE" > /work/artifacts/fallbacks.log
+              fi
+
+              # Rapport de taille + top 50 plus gros paquets
+              ISO_BYTES=$(stat -c %s "$OUT_ISO")
+              {
+                echo "ISO_FILE=${ISO_NAME_PREFIX}.iso"
+                echo "ISO_BYTES=${ISO_BYTES}"
+                echo "ISO_MB=$(awk "BEGIN {printf \"%.2f\", ${ISO_BYTES}/1000000}")"
+                echo "ISO_MIB=$(awk "BEGIN {printf \"%.2f\", ${ISO_BYTES}/1048576}")"
+                echo "ISO_MAX_BYTES=${ISO_MAX_BYTES:-2600000000}"
+                echo ""
+                echo "=== FALLBACKS ==="
+                cat /work/artifacts/fallbacks.log
+                echo ""
+                echo "=== EL TORITO (BIOS + UEFI) ==="
+                xorriso -indev "$OUT_ISO" -report_el_torito plain 2>&1
+                echo ""
+                echo "=== TOP 50 PLUS GROS PAQUETS (KiB) ==="
+                chroot chroot dpkg-query -W -f="${Installed-Size}\t${Package}\t${Version}\n" 2>/dev/null | sort -rn | head -n 50 || true
+              } > /work/artifacts/size-report.txt
+
+              cd /work/artifacts
+              sha256sum "${ISO_NAME_PREFIX}.iso" > SHA256SUMS
+            '
+
+      - name: Verify ISO hybrid boot (BIOS + UEFI) and strict size ceiling
+        run: |
+          set -euo pipefail
+          cat artifacts/size-report.txt
+          ISO_PATH="artifacts/${ISO_NAME_PREFIX}.iso"
+          ISO_BYTES=$(stat -c %s "$ISO_PATH")
+          echo "Taille ISO mesurée : ${ISO_BYTES} octets (plafond : ${ISO_MAX_BYTES} octets)"
+
+          if [ "$ISO_BYTES" -gt "$ISO_MAX_BYTES" ]; then
+            echo "::error::Plafond ISO depasse : ${ISO_BYTES} > ${ISO_MAX_BYTES} octets !"
+            exit 1
+          fi
+
+          EL_TORITO=$(grep -A 20 "=== EL TORITO" artifacts/size-report.txt)
+          echo "$EL_TORITO" | grep -qi "BIOS" || { echo "::error::Entree boot BIOS absente de l'ISO hybride"; exit 1; }
+          echo "$EL_TORITO" | grep -qi "EFI"  || { echo "::error::Entree boot UEFI absente de l'ISO hybride"; exit 1; }
+          echo "OK — ISO hybride BIOS+UEFI et taille conforme."
+
+      - name: Upload build logs & manifests (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazz-os-${{ env.MILESTONE }}-logs
+          path: |
+            artifacts/build.log
+            artifacts/packages.manifest
+            artifacts/size-report.txt
+            artifacts/fallbacks.log
+            artifacts/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload ISO & SHA256SUMS
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazz-os-${{ env.MILESTONE }}-iso
+          path: |
+            artifacts/${{ env.ISO_NAME_PREFIX }}.iso
+            artifacts/SHA256SUMS
+          retention-days: 14
+
+  boot-smoke-test:
+    name: QEMU Boot Smoke Test (BIOS + UEFI)
+    needs: build-iso
+    if: ${{ inputs.run_smoke_test != false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: mazz-os-${{ env.MILESTONE }}-iso
+          path: iso-artifact
+
+      - name: Install QEMU & OVMF
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+
+      - name: Run QEMU BIOS + UEFI QMP screendump smoke test
+        run: |
+          ISO_FILE=$(ls -1 iso-artifact/*.iso | head -n 1)
+          python3 scripts/boot-smoke-test.py \
+            --iso "$ISO_FILE" \
+            --out-dir smoke-out \
+            --modes bios uefi \
+            --memory 4096 \
+            --cpus 2 \
+            --timeout 540
+
+      - name: Upload QEMU screendump screenshots & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazz-os-${{ env.MILESTONE }}-smoke-test
+          path: smoke-out/
+          if-no-files-found: warn
+          retention-days: 14
