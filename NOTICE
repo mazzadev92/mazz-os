@@ -1,0 +1,32 @@
+MAZZ OS — Legal & Trademark Notice
+Copyright (c) 2026 Eren Tipirdamaz / MAZZ AENGENIUM
+
+MAZZ OS is an independent open-source GNU/Linux distribution designed for
+multidisciplinary R&D engineering, based on Debian GNU/Linux 13 ("Trixie").
+
+TRADEMARK DISCLAIMER
+--------------------
+- Debian is a registered trademark of Software in the Public Interest, Inc.
+  MAZZ OS is NOT affiliated with, endorsed by, or sponsored by the Debian
+  Project. No Debian logos or official Debian branding are used as MAZZ OS
+  identity.
+- Ubuntu is a registered trademark of Canonical Ltd. Referenced only as an
+  optional containerized guest environment (Distrobox Lab for ROS 2).
+- Kali Linux is a registered trademark of OffSec Services Limited. Referenced
+  solely as a conceptual analogy for modular discipline-oriented meta-packages.
+- KDE and Plasma are trademarks of KDE e.V.
+- VirtualBox is a trademark of Oracle Corporation.
+- Linux is the registered trademark of Linus Torvalds in the U.S. and other
+  countries.
+
+SECURITY & ETHICAL USE
+----------------------
+Any cybersecurity, forensics, or reverse-engineering packages integrated into
+MAZZ OS are strictly intended for defensive security, education, research, and
+Clean-Room analysis of systems and binaries owned or explicitly authorized by
+the user.
+
+PRIVACY & SOVEREIGNTY
+---------------------
+MAZZ OS includes zero telemetry, requires no mandatory online account, and is
+engineered to operate fully offline once installed.
