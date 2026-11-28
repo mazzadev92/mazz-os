@@ -6,7 +6,7 @@ on:
       milestone:
         description: "Jalon cible (core | seed | sprout)"
         required: false
-        default: "core"
+        default: "seed"
       run_smoke_test:
         description: "Executer le smoke test QEMU BIOS + UEFI"
         required: false
@@ -21,26 +21,59 @@ on:
     paths:
       - "iso-config/**"
       - "packages/**"
+      - "assets-pipeline/**"
       - "labs/**"
       - "scripts/**"
       - ".github/workflows/build-iso.yml"
       - "Makefile"
 
-env:
-  MILESTONE: ${{ inputs.milestone || 'core' }}
-  ISO_NAME_PREFIX: "mazz-os-v0.1.0-core-amd64"
-  # Plafond strict en octets (CORE: 2.6 Go, SEED: 3.0 Go, SPROUT: 3.4 Go)
-  ISO_MAX_BYTES: "2600000000"
-
 jobs:
   lint:
     name: Repository Lint & Privacy Gate
     runs-on: ubuntu-latest
+    outputs:
+      milestone: ${{ steps.meta.outputs.milestone }}
+      iso_name_prefix: ${{ steps.meta.outputs.iso_name_prefix }}
+      iso_max_bytes: ${{ steps.meta.outputs.iso_max_bytes }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Python YAML & ShellCheck
+      - name: Determine milestone & strict ISO size ceiling
+        id: meta
+        run: |
+          MS="${{ inputs.milestone }}"
+          if [ -z "$MS" ]; then
+            case "${GITHUB_REF_NAME}" in
+              phase-1-iso-core) MS="core" ;;
+              phase-2-identity) MS="seed" ;;
+              phase-4-tools)    MS="sprout" ;;
+              *)                MS="seed" ;;
+            esac
+          fi
+          case "$MS" in
+            core)
+              echo "milestone=core" >> "$GITHUB_OUTPUT"
+              echo "iso_name_prefix=mazz-os-v0.1.0-core-amd64" >> "$GITHUB_OUTPUT"
+              echo "iso_max_bytes=2600000000" >> "$GITHUB_OUTPUT"
+              ;;
+            seed)
+              echo "milestone=seed" >> "$GITHUB_OUTPUT"
+              echo "iso_name_prefix=mazz-os-v0.1.0-seed-amd64" >> "$GITHUB_OUTPUT"
+              echo "iso_max_bytes=3000000000" >> "$GITHUB_OUTPUT"
+              ;;
+            sprout)
+              echo "milestone=sprout" >> "$GITHUB_OUTPUT"
+              echo "iso_name_prefix=mazz-os-v0.2.0-sprout-amd64" >> "$GITHUB_OUTPUT"
+              echo "iso_max_bytes=3400000000" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Jalon inconnu : $MS"
+              exit 1
+              ;;
+          esac
+
+      - name: Install Python YAML
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends python3-yaml
@@ -49,20 +82,22 @@ jobs:
         run: make lint
 
   build-iso:
-    name: Build Hybrid ISO (Debian 13 Trixie)
+    name: Build Hybrid ISO (${{ needs.lint.outputs.milestone }})
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      MILESTONE: ${{ needs.lint.outputs.milestone }}
+      ISO_NAME_PREFIX: ${{ needs.lint.outputs.iso_name_prefix }}
+      ISO_MAX_BYTES: ${{ needs.lint.outputs.iso_max_bytes }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Free runner disk space
         run: |
-          echo "=== Espace avant nettoyage ==="
           df -h /
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
-          echo "=== Espace apres nettoyage ==="
           df -h /
 
       - name: Restore live-build APT cache
@@ -74,17 +109,21 @@ jobs:
           key: lb-trixie-${{ env.MILESTONE }}-${{ hashFiles('iso-config/config/package-lists/**', 'iso-config/auto/config') }}
           restore-keys: |
             lb-trixie-${{ env.MILESTONE }}-
-            lb-trixie-
+            lb-trixie-seed-
+            lb-trixie-core-
 
-      - name: Build ISO inside privileged debian:trixie container
+      - name: Build MAZZ .deb packages & ISO inside privileged debian:trixie container
         run: |
           set -o pipefail
-          mkdir -p artifacts
+          mkdir -p artifacts build/debs iso-config/config/packages.chroot
           chmod +x iso-config/auto/config iso-config/config/hooks/normal/*.hook.chroot
+          find packages -name 'build-deb.sh' -exec chmod +x {} + || true
+
           docker run --rm --privileged \
             -v "${GITHUB_WORKSPACE}:/work" \
             -v /dev:/dev \
             -e DEBIAN_FRONTEND=noninteractive \
+            -e MILESTONE="${MILESTONE}" \
             -e ISO_NAME_PREFIX="${ISO_NAME_PREFIX}" \
             -e ISO_MAX_BYTES="${ISO_MAX_BYTES}" \
             debian:trixie \
@@ -94,7 +133,21 @@ jobs:
                 live-build debootstrap squashfs-tools xorriso \
                 dosfstools mtools isolinux syslinux-common syslinux-efi \
                 grub-pc-bin grub-efi-amd64-bin grub-common \
-                ca-certificates curl gnupg
+                ca-certificates curl gnupg python3 librsvg2-bin vorbis-tools \
+                fonts-jetbrains-mono lsb-release
+
+              # Construction des paquets .deb MAZZ (mazz-artwork, mazz-desktop-config, etc.)
+              rm -f /work/iso-config/config/packages.chroot/*.deb
+              if [ -x /work/packages/mazz-artwork/build-deb.sh ]; then
+                /work/packages/mazz-artwork/build-deb.sh /work/build/debs 0.1.0
+              fi
+              if [ -x /work/packages/mazz-desktop-config/build-deb.sh ]; then
+                /work/packages/mazz-desktop-config/build-deb.sh /work/build/debs 0.1.0
+              fi
+              if [ -x /work/packages/mazz-core-cli/build-deb.sh ]; then
+                /work/packages/mazz-core-cli/build-deb.sh /work/build/debs 0.2.0
+              fi
+              cp /work/build/debs/*.deb /work/iso-config/config/packages.chroot/ 2>/dev/null || true
 
               cd /work/iso-config
               lb clean --binary --chroot --stage || true
@@ -110,31 +163,49 @@ jobs:
               OUT_ISO="/work/artifacts/${ISO_NAME_PREFIX}.iso"
               mv "$ISO_FOUND" "$OUT_ISO"
 
-              # Manifeste des paquets installés dans le chroot
               if [ -f binary/live/filesystem.packages ]; then
                 cp binary/live/filesystem.packages /work/artifacts/packages.manifest
               else
-                chroot chroot dpkg-query -W -f="${Package}\t${Version}\t${Installed-Size}\n" > /work/artifacts/packages.manifest || true
+                dpkg-query --admindir=chroot/var/lib/dpkg -W -f="\${Package}\t\${Version}\t\${Installed-Size}\n" > /work/artifacts/packages.manifest || true
               fi
 
-              # Journal éventuel de replis (VBox / grub-btrfs)
               if [ -f chroot/var/log/mazz-build-fallbacks.log ]; then
                 cp chroot/var/log/mazz-build-fallbacks.log /work/artifacts/fallbacks.log
               else
                 echo "NONE" > /work/artifacts/fallbacks.log
               fi
 
-              # Rapport de taille + top 50 plus gros paquets
+              # Vérification compatibilité /etc/os-release (scripts tiers Debian) & taille Plymouth
+              {
+                echo "=== OS-RELEASE COMPATIBILITY TEST ==="
+                cat chroot/etc/os-release
+                echo "DEBIAN_VERSION=$(cat chroot/etc/debian_version 2>/dev/null || echo MISSING)"
+                . chroot/etc/os-release
+                echo "PARSED_ID=${ID} | ID_LIKE=${ID_LIKE} | VERSION_CODENAME=${VERSION_CODENAME}"
+                test "${VERSION_CODENAME}" = "trixie"
+                test "${ID_LIKE}" = "debian"
+                test -f chroot/etc/debian_version
+                echo "OS_RELEASE_COMPAT=PASS"
+                echo ""
+                echo "=== PLYMOUTH THEME SIZE ==="
+                du -sh chroot/usr/share/plymouth/themes/mazz-germination 2>/dev/null || echo "NO_PLYMOUTH_THEME"
+                echo "=== INITRD SIZE ==="
+                ls -lh binary/live/initrd* 2>/dev/null || true
+              } > /work/artifacts/compat-report.txt
+
               ISO_BYTES=$(stat -c %s "$OUT_ISO")
               {
+                echo "MILESTONE=${MILESTONE}"
                 echo "ISO_FILE=${ISO_NAME_PREFIX}.iso"
                 echo "ISO_BYTES=${ISO_BYTES}"
                 echo "ISO_MB=$(awk "BEGIN {printf \"%.2f\", ${ISO_BYTES}/1000000}")"
                 echo "ISO_MIB=$(awk "BEGIN {printf \"%.2f\", ${ISO_BYTES}/1048576}")"
-                echo "ISO_MAX_BYTES=${ISO_MAX_BYTES:-2600000000}"
+                echo "ISO_MAX_BYTES=${ISO_MAX_BYTES}"
                 echo ""
                 echo "=== FALLBACKS ==="
                 cat /work/artifacts/fallbacks.log
+                echo ""
+                cat /work/artifacts/compat-report.txt
                 echo ""
                 echo "=== EL TORITO (BIOS + UEFI) ==="
                 xorriso -indev "$OUT_ISO" -report_el_torito plain 2>&1
@@ -153,10 +224,10 @@ jobs:
           cat artifacts/size-report.txt
           ISO_PATH="artifacts/${ISO_NAME_PREFIX}.iso"
           ISO_BYTES=$(stat -c %s "$ISO_PATH")
-          echo "Taille ISO mesurée : ${ISO_BYTES} octets (plafond : ${ISO_MAX_BYTES} octets)"
+          echo "Taille ISO mesurée : ${ISO_BYTES} octets (plafond ${MILESTONE} : ${ISO_MAX_BYTES} octets)"
 
           if [ "$ISO_BYTES" -gt "$ISO_MAX_BYTES" ]; then
-            echo "::error::Plafond ISO depasse : ${ISO_BYTES} > ${ISO_MAX_BYTES} octets !"
+            echo "::error::Plafond ISO depasse (${MILESTONE}) : ${ISO_BYTES} > ${ISO_MAX_BYTES} octets !"
             exit 1
           fi
 
@@ -174,6 +245,7 @@ jobs:
             artifacts/build.log
             artifacts/packages.manifest
             artifacts/size-report.txt
+            artifacts/compat-report.txt
             artifacts/fallbacks.log
             artifacts/SHA256SUMS
           if-no-files-found: warn
@@ -189,12 +261,14 @@ jobs:
           retention-days: 14
 
   boot-smoke-test:
-    name: QEMU Boot Smoke Test (BIOS + UEFI)
-    needs: build-iso
+    name: QEMU Boot Smoke Test (${{ needs.lint.outputs.milestone }}, BIOS + UEFI)
+    needs: [lint, build-iso]
     if: ${{ github.event_name == 'push' || inputs.run_smoke_test }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     continue-on-error: true
+    env:
+      MILESTONE: ${{ needs.lint.outputs.milestone }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

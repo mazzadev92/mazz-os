@@ -1,0 +1,102 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0400] Intégration identité MAZZ SEED & bureau complet (Avenants 2 & 3) ==="
+
+# 1. Thème SDDM MAZZ Obsidian (Qt6 QML, statique en VM, flash Copper 150ms)
+mkdir -p /etc/sddm.conf.d
+cat > /etc/sddm.conf.d/20-mazz-theme.conf <<'EOF'
+[Theme]
+Current=mazz-obsidian
+CursorTheme=Bibata-Modern-Classic
+Font=Instrument Sans,10,-1,5,400,0,0,0,0,0
+EOF
+
+# 2. Thème GRUB2 MAZZ OS
+mkdir -p /etc/default/grub.d
+cat > /etc/default/grub.d/50-mazz-os.cfg <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR="MAZZ OS"
+GRUB_THEME="/boot/grub/themes/mazz/theme.txt"
+GRUB_GFXMODE="1920x1200,1920x1080,1280x800,auto"
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=false
+EOF
+
+# 3. Identité système complète (conserve /etc/debian_version et VERSION_CODENAME=trixie pour compatibilité scripts tiers)
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="MAZZ OS 0.1 (SEED / Trixie)"
+NAME="MAZZ OS"
+VERSION_ID="0.1"
+VERSION="0.1 (Trixie)"
+VERSION_CODENAME=trixie
+ID=mazz
+ID_LIKE=debian
+LOGO=mazz-os
+HOME_URL="https://mazz-aengenium.mazz.workers.dev"
+SUPPORT_URL="https://github.com/mazzadev92/mazz-os"
+BUG_REPORT_URL="https://github.com/mazzadev92/mazz-os/issues"
+EOF
+
+# 4. Zsh par défaut pour les nouveaux utilisateurs
+if [ -x /usr/bin/zsh ]; then
+  sed -i 's|^#\?SHELL=.*|SHELL=/usr/bin/zsh|' /etc/default/useradd || true
+  if [ -f /etc/adduser.conf ]; then
+    sed -i 's|^#\?DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/adduser.conf || true
+  fi
+fi
+
+# 5. Mises à jour de sécurité automatiques uniquement (unattended-upgrades)
+mkdir -p /etc/apt/apt.conf.d
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+
+cat > /etc/apt/apt.conf.d/50unattended-upgrades <<'EOF'
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+EOF
+
+# 6. Flatpak + Flathub préconfiguré
+if command -v flatpak >/dev/null 2>&1; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+fi
+
+# 7. Activation des services bureau complet (imprimantes, Bluetooth, PackageKit)
+systemctl enable cups.service || true
+systemctl enable bluetooth.service || true
+systemctl enable packagekit.service || true
+
+# 8. KWallet déverrouillé automatiquement à la connexion SDDM (PAM)
+if [ -f /etc/pam.d/sddm ] && ! grep -q "pam_kwallet5.so" /etc/pam.d/sddm; then
+  printf "\n-auth    optional pam_kwallet5.so\n-session optional pam_kwallet5.so auto_start\n" >> /etc/pam.d/sddm
+fi
+
+# 9. Plymouth germination (repli texte assuré si échec graphique) + mise à jour initramfs
+if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/mazz-germination ]; then
+  plymouth-set-default-theme mazz-germination || true
+  update-initramfs -u || true
+fi
+
+# 10. Autorise l'exécution de la page de bienvenue 1re connexion (une seule fois)
+cat > /usr/local/bin/mazz-first-welcome <<'EOF'
+#!/bin/sh
+FLAG="$HOME/.config/mazz-welcome-shown"
+if [ ! -f "$FLAG" ]; then
+  mkdir -p "$HOME/.config"
+  touch "$FLAG"
+  if command -v plasma-welcome >/dev/null 2>&1; then
+    plasma-welcome &
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open /usr/share/mazz-os/welcome/index.html &
+  fi
+fi
+EOF
+chmod 755 /usr/local/bin/mazz-first-welcome

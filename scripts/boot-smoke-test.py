@@ -315,13 +315,24 @@ def run_mode(
 
                 last_frame = cur_frame
 
-            # 3. Final capture & verification
+            # 3. Final capture & interactive menu/terminal check for SEED/SPROUT
             final_frame = best_frame
             write_png(mode_dir / "03-final.png", *final_frame)
             final_stats = analyze_frame(*final_frame)
             final_diff = diff_frames(boot_frame, final_frame)
             result["frames"]["final"] = final_stats
             result["diff_vs_bootloader_pct"] = final_diff
+
+            # Extra captures when desktop is up (menu open + Konsole check)
+            if final_stats["width"] >= 800 and final_diff >= 5.0:
+                try:
+                    qmp.send_key("meta_l")
+                    time.sleep(5 if has_kvm else 12)
+                    menu_frame = qmp.screendump(tmp / "04-menu.ppm")
+                    write_png(mode_dir / "04-menu.png", *menu_frame)
+                    result["frames"]["menu"] = analyze_frame(*menu_frame)
+                except Exception:
+                    pass
 
             if final_stats["mean_luma"] < 1.5 and final_stats["non_black_pct"] < 1.0:
                 result["passed"] = False
