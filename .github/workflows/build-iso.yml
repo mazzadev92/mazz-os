@@ -251,14 +251,7 @@ jobs:
                 install -m 755 /work/scripts/qa-in-guest.py chroot/usr/local/bin/qa-in-guest.py
                 mkdir -p chroot/etc/profile.d chroot/etc/xdg/autostart
                 echo "export QT_LOGGING_RULES=\"qt.qml.*=true\"" > chroot/etc/profile.d/99-mazz-qa-qml.sh
-                cat > chroot/etc/xdg/autostart/mazz-qa-runner.desktop <<QAEOT
-[Desktop Entry]
-Type=Application
-Name=MAZZ QA Automated Runner
-Exec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py
-OnlyShowIn=KDE;
-NoDisplay=true
-QAEOT
+                printf "[Desktop Entry]\nType=Application\nName=MAZZ QA Automated Runner\nExec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py\nOnlyShowIn=KDE;\nNoDisplay=true\n" > chroot/etc/xdg/autostart/mazz-qa-runner.desktop
                 mksquashfs chroot binary/live/filesystem.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
                 rm -f .build/binary_iso *.iso
                 lb binary_iso
