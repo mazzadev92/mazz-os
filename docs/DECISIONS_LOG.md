@@ -37,3 +37,4 @@ Ce journal consigne chaque décision d'architecture, d'arbitrage autonome, de p�
 | --- | --- | --- | --- | --- |
 | M1 CORE | 1 | `46167751567` | Partiel (Build OK, Smoke skipped) | `if: ${{ inputs.run_smoke_test != false }}` évalué à faux sur événement `push` et `chroot dpkg-query` vide après build. Corrigé par `if: ${{ github.event_name == 'push' || inputs.run_smoke_test }}` et `dpkg-query --admindir=chroot/var/lib/dpkg`. |
 | M1 CORE | 2 | `46169003320` | **VERT (3/3 jobs)** | ISO `1 694 498 816` o (≤ 2,6 Go), 0 fallback, El Torito BIOS+UEFI validé, QEMU BIOS+UEFI PASS, SHA256 vérifié localement, tag `v0.1.0-core`. |
+| M2 SEED | 1 | `46174762874` | Échec `dpkg` (`mazz-desktop-config`) | Conflit conffile `/etc/nanorc` déjà possédé par `nano`. Déplacé dans `/etc/skel/.nanorc` (`mazz-artwork` 3D 72 frames = 0,64 MiB déjà vert). |
