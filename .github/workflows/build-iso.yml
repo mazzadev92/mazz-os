@@ -140,7 +140,7 @@ jobs:
                 xorriso -indev "$OUT_ISO" -report_el_torito plain 2>&1
                 echo ""
                 echo "=== TOP 50 PLUS GROS PAQUETS (KiB) ==="
-                chroot chroot dpkg-query -W -f="${Installed-Size}\t${Package}\t${Version}\n" 2>/dev/null | sort -rn | head -n 50 || true
+                dpkg-query --admindir=chroot/var/lib/dpkg -W -f="\${Installed-Size}\t\${Package}\t\${Version}\n" 2>/dev/null | sort -rn | head -n 50 || true
               } > /work/artifacts/size-report.txt
 
               cd /work/artifacts
@@ -191,7 +191,7 @@ jobs:
   boot-smoke-test:
     name: QEMU Boot Smoke Test (BIOS + UEFI)
     needs: build-iso
-    if: ${{ inputs.run_smoke_test != false }}
+    if: ${{ github.event_name == 'push' || inputs.run_smoke_test }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: true
