@@ -123,6 +123,14 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         "Slack token",
         re.compile(r"\bxo" + r"x[baprs]-[A-Za-z0-9-]{10,}\b"),
     ),
+    (
+        "Windows user profile path leak",
+        re.compile(r"(?:[A-Za-z]:[\\/]|/mnt/[a-z]/)Us" + r"ers[\\/][A-Za-z0-9._-]+", re.IGNORECASE),
+    ),
+    (
+        "Hardware MAC address leak",
+        re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])"),
+    ),
 ]
 
 
@@ -253,7 +261,7 @@ def main() -> int:
                 ast.parse(text, filename=rel)
             except SyntaxError as exc:
                 errors.append(f"[PYTHON] Erreur de syntaxe dans {rel}:{exc.lineno}: {exc.msg}")
-        elif ext in {".sh", ".bash"}:
+        elif ext in {".sh", ".bash"} or rel.endswith(".hook.chroot") or rel == "iso-config/auto/config":
             if bash_bin:
                 sh_checked += 1
                 res = subprocess.run(
@@ -273,7 +281,9 @@ def main() -> int:
                 json.loads(text)
             except json.JSONDecodeError as exc:
                 errors.append(f"[JSON] JSON invalide dans {rel}: {exc}")
-        elif ext in {".yml", ".yaml"}:
+        elif ext in {".yml", ".yaml"} or (
+            ext == ".conf" and rel.startswith("iso-config/config/includes.chroot/etc/calamares/")
+        ):
             if yaml is not None:
                 yaml_checked += 1
                 try:

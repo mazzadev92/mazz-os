@@ -1,0 +1,36 @@
+# MAZZ OS — Journal des Décisions & Itérations (`DECISIONS_LOG.md`)
+
+Ce journal consigne chaque décision d'architecture, d'arbitrage autonome, de périmètre et chaque itération CI prise au fil des jalons **M1 (CORE)**, **M2 (SEED)** et **M3 (SPROUT)**.
+
+---
+
+## 1. Périmètre verrouillé (Prompt Autonome V2 + Avenants 1, 2, 3)
+
+| Élément du `CAHIER_DES_CHARGES.md` | Statut V2 | Justification (1 phrase) |
+| --- | --- | --- |
+| TESSERA (daemon, widget présence 17 états, barre cognitive) & MCP | **Hors périmètre (reporté)** | Priorité absolue à un vrai OS Debian 13 installable, complet, habillé à la DA et doté d'un catalogue d'outils vérifiés. |
+| IA locale (`llama.cpp`, Ollama, `whisper.cpp`, `piper-tts`, GGUF, OpenVINO, CUDA/ROCm IA) & `mazz-ai-tessera` | **Hors périmètre (reporté)** | Exclu volontairement jusqu'à validation complète de l'OS, du bureau et des méta-paquets R&D/généralistes. |
+| MAZZ Forge (GUI), MAZZ Code, MazzRE, `mazz-hud` | **Hors périmètre (reporté)** | Seront réintégrés dans des phases dédiées après livraison des ISO CORE, SEED et SPROUT. |
+| Accès logiciel généraliste complet (APT `non-free` + `backports`, multiarch `i386`, Flatpak/Flathub, AppImage, `.deb`, Distrobox, Wine/Steam) | **Intégré (Avenant 1)** | MAZZ OS est un vrai OS généraliste administré librement par son utilisateur, enrichi d'une couche ingénieur. |
+| Bureau Plasma 6.3 complet (Discover/PackageKit, KWallet PAM, miniatures, USB NTFS/exFAT/MTP/SMB, imprimantes, Bluetooth, `unattended-upgrades`, `plasma-welcome`) | **Intégré en M2/M3 (Avenant 2)** | CORE reste minimal pour déboguer boot/Calamares ; SEED et SPROUT offrent un poste complet utilisable sans terminal. |
+| DA complète sur toutes les surfaces + WCAG + `DESIGN_COVERAGE.md` | **Intégré en M2/M3 (Avenant 3)** | Cohérence visuelle intégrale du bootloader à l'extinction (Qt, GTK, Flatpak, Calamares, terminal, sons). |
+
+---
+
+## 2. Arbitrages verrouillés et techniques (M1 CORE)
+
+| Date | Décision | Justification (1 phrase) |
+| --- | --- | --- |
+| 2026-11-28 | Dépôt GitHub `mazzadev92/mazz-os` en **PUBLIC** | Le quota gratuit d'artefacts GitHub Actions d'un dépôt privé est insuffisant pour stocker les ISO CORE/SEED/SPROUT. |
+| 2026-11-28 | Renforcement de `scripts/lint.py` (chemins de profils utilisateurs Windows, adresses MAC, YAML Calamares) + anonymisation des numéros de modèle matériel dans `CAHIER_DES_CHARGES.md` | Garantit l'absence permanente de fuite machine/utilisateur avant tout push public. |
+| 2026-11-28 | VirtualBox Guest Additions : **Option A** (`VBoxGuestAdditions_7.2.8.iso`, SHA256 officiel `169acb9361ade42d32500f51b48ad366fdfdb094b5e3fb422d640c1416a6b216`, extraction user-space uniquement en s'appuyant sur `vboxguest`/`vboxsf` du noyau 6.12) | Fournit `VBoxClient` (auto-resize + presse-papiers) sans embarquer `gcc` ni les en-têtes noyau dans l'ISO, avec repli propre vers Option B. |
+| 2026-11-28 | `grub-btrfs` : **Option A** (`Antynea/grub-btrfs` tag `v4.14`, commit SHA `2fcfbe967637166b88dadd49c834807243a941bf`, tarball SHA256 `903d56425762daae598acb132d4f0f23ded87ab024da9e09cef9bbe305993f5b`) | Absent de Debian Trixie ; l'installation épinglée par commit SHA + hash de scripts POSIX purs garantit les snapshots bootables dans GRUB dès M1. |
+| 2026-11-28 | ZRAM : `systemd-zram-generator` (`1.2.1-2`, `trixie/main`, `zstd`, 50 % RAM) | Confirmé présent par `apt-cache policy` et plus propre que `zram-tools` sous systemd. |
+| 2026-11-28 | Pinning anti-Akonadi/KMail retiré en fin d'installation Calamares | Empêche le gonflement de l'ISO pendant le build tout en laissant l'utilisateur 100 % libre d'installer n'importe quel paquet sur son système installé (Avenant 1). |
+| 2026-11-28 | Plafonds ISO CI par jalon : CORE `2 600 000 000` o, SEED `3 000 000 000` o, SPROUT `3 400 000 000` o | Suit exactement les plafonds de l'Avenant 2 section 5 avec échec CI bloquant si dépassement. |
+
+---
+
+## 3. Journal des itérations CI
+
+*(Mis à jour après chaque run GitHub Actions.)*
