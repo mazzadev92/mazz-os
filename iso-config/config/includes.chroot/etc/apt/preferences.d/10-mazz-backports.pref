@@ -1,0 +1,4 @@
+# Priorité basse pour trixie-backports : installable à la demande avec `-t trixie-backports`
+Package: *
+Pin: release a=trixie-backports
+Pin-Priority: 100

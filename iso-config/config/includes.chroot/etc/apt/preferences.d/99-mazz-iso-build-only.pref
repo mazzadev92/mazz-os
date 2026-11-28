@@ -1,0 +1,6 @@
+# Pinning strictement réservé à la phase de build de l'ISO (Avenant 1).
+# Retiré automatiquement en fin d'installation Calamares afin de laisser
+# l'utilisateur 100 % libre d'installer n'importe quel paquet sur son système.
+Package: akonadi-server akonadi-* kmail kdepim-* kde-full kde-standard
+Pin: release *
+Pin-Priority: -1

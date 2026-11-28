@@ -43,12 +43,12 @@ L’analyse directe de la machine de développement révèle des caractéristiqu
 
 | Composant | Spécification réelle détectée | Impact direct sur MAZZ OS |
 | --- | --- | --- |
-| **Machine** | Lenovo `10FGS21K00` — Windows 11 Pro (Build 26200) | Poste de développement principal |
+| **Machine** | Poste fixe (Windows 11 Pro) | Poste de développement principal |
 | **Processeur** | **Intel Core i5-6500** (Skylake, 4 cœurs / 4 threads, 3,20 GHz, AVX2) | Bon IPC single-core, 4 threads limitent les grosses compilations simultanées |
 | **Mémoire vive** | **16 Go DDR4-2133** (8 + 4 + 4 Go ; **14,92 Go utilisables**) | 4 à 6 Go max allouables à VirtualBox ; ZRAM indispensable |
 | **Carte graphique** | **Intel HD Graphics 530** (iGPU, 1 Go partagé, OpenGL 4.6, Vulkan 1.2, QuickSync VA-API) | **Aucun GPU NVIDIA dédié** → pas de CUDA local ; priorité Mesa `iris`/`anv` + Vulkan + CPU AVX2 |
-| **Disque C:** | SSD SATA 256 Go (`SAMSUNG MZ7TY256HDHP`) — **14,3 Go libres** | **Critique** : WSL2 y réside ; impossible d’y compiler une grosse ISO sans saturer Windows |
-| **Disque D:** | HDD SATA 7200 RPM 500 Go (`WDC WD5003ABYX`) — **25,4 Go libres** | Espace suffisant pour stocker les ISO (2–3 Go) et 1 VM dynamique, mais juste pour un chroot `live-build` complet |
+| **Disque C:** | SSD SATA 256 Go — **14,3 Go libres** | **Critique** : WSL2 y réside ; impossible d’y compiler une grosse ISO sans saturer Windows |
+| **Disque D:** | HDD SATA 7200 RPM 500 Go — **25,4 Go libres** | Espace suffisant pour stocker les ISO (2–3 Go) et 1 VM dynamique, mais juste pour un chroot `live-build` complet |
 | **Écran** | `1920 × 1200` (ratio 16:10) | Prévoir les fonds d’écran, GRUB et SDDM en 16:9 **et** 16:10 sans étirement |
 | **Virtualisation** | **VirtualBox 7.2.8** + **WSL2 Debian 13.5 (Trixie)** + **VBS / Hyper-V actif** | Hyper-V actif fait tourner VirtualBox en mode NEM (plus lent en 3D logiciel) |
 

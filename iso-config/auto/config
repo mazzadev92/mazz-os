@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --parent-archive-areas "main contrib non-free non-free-firmware" \
+  --security true \
+  --updates true \
+  --backports false \
+  --apt-recommends false \
+  --apt-indices false \
+  --firmware-chroot true \
+  --firmware-binary true \
+  --binary-images iso-hybrid \
+  --bootloaders "syslinux,grub-efi" \
+  --uefi-secure-boot auto \
+  --chroot-filesystem squashfs \
+  --chroot-squashfs-compression-type xz \
+  --debian-installer none \
+  --iso-application "MAZZ OS" \
+  --iso-preparer "MAZZ AENGENIUM" \
+  --iso-publisher "MAZZ AENGENIUM" \
+  --iso-volume "MAZZ_OS" \
+  --image-name "mazz-os" \
+  --bootappend-live "boot=live components quiet splash locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris hostname=mazz username=mazz" \
+  "${@}"

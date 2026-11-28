@@ -1,0 +1,33 @@
+# Branding Calamares neutre MAZZ OS (M1 CORE — sans thème MAZZ complet, enrichi en M2 SEED)
+---
+componentName: mazz
+welcomeStyleCalamares: true
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 840px,600px
+windowPlacement: center
+
+strings:
+    productName:         MAZZ OS
+    shortProductName:    MAZZ OS
+    version:             0.1-core
+    shortVersion:        0.1
+    versionedName:       MAZZ OS 0.1 (CORE)
+    shortVersionedName:  MAZZ OS 0.1
+    bootloaderEntryName: MAZZ OS
+    productUrl:          https://mazz-aengenium.mazz.workers.dev
+    supportUrl:          https://github.com/mazzadev92/mazz-os
+    knownIssuesUrl:      https://github.com/mazzadev92/mazz-os/issues
+    releaseNotesUrl:     https://github.com/mazzadev92/mazz-os
+
+sidebar: widget
+navigation: widget
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+   SidebarBackground:        "#232629"
+   SidebarText:              "#EFF0F1"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#31363B"

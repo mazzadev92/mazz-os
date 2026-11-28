@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+# Configure les sources APT finales (format deb822, Avenant 1 : accès logiciel sans restriction)
+CHROOT=$(mount | awk '/ on \/.*\/proc / && /calamares/ {sub(/\/proc$/, "", $3); print $3; exit}')
+if [ -z "${CHROOT:-}" ]; then
+  CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g" | head -n 1)
+fi
+
+rm -f "$CHROOT/etc/apt/sources.list"
+rm -f "$CHROOT/etc/apt/sources.list.d/mazz-offline-install.list"
+rm -f "$CHROOT/etc/apt/sources.list.d/debian-live-media.list"
+
+# Retire le pinning temporaire du build ISO (l'utilisateur reste libre sur le système installé)
+rm -f "$CHROOT/etc/apt/preferences.d/99-mazz-iso-build-only.pref"
+
+mkdir -p "$CHROOT/etc/apt/sources.list.d"
+
+cat > "$CHROOT/etc/apt/sources.list.d/debian.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb deb-src
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+cat > "$CHROOT/etc/apt/sources.list.d/debian-backports.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian
+Suites: trixie-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+# Conserve le dépôt local mazz-meta s'il existe (M3 SPROUT)
+if [ -d "$CHROOT/var/cache/mazz-meta-repo" ] && [ -f "$CHROOT/var/cache/mazz-meta-repo/Packages.gz" ]; then
+  cat > "$CHROOT/etc/apt/sources.list.d/mazz-local-meta.sources" <<'EOF'
+Types: deb
+URIs: file:/var/cache/mazz-meta-repo
+Suites: ./
+Trusted: yes
+EOF
+fi
+
+exit 0

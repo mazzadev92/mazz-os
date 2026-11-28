@@ -1,0 +1,116 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0310] Installation VirtualBox Guest Additions 7.2.8 (Option A : binaires user-space + noyau 6.12 mainline) ==="
+
+VBOX_VER="7.2.8"
+VBOX_ISO_URL="https://download.virtualbox.org/virtualbox/${VBOX_VER}/VBoxGuestAdditions_${VBOX_VER}.iso"
+VBOX_ISO_SHA256="169acb9361ade42d32500f51b48ad366fdfdb094b5e3fb422d640c1416a6b216"
+
+TMPDIR=$(mktemp -d /tmp/vbox-ga.XXXXXX)
+cleanup() {
+  rm -rf "$TMPDIR"
+  DEBIAN_FRONTEND=noninteractive apt-get purge -y --auto-remove xorriso bzip2 2>/dev/null || true
+}
+trap cleanup EXIT
+
+if ! curl -fsSL --retry 3 --connect-timeout 25 "$VBOX_ISO_URL" -o "$TMPDIR/VBoxGuestAdditions.iso"; then
+  echo "[FALLBACK] Téléchargement VBoxGuestAdditions ${VBOX_VER} échoué -> Option B (vmwgfx + xserver-xorg-video-vmware + spice-vdagent)." >&2
+  echo "vbox-guest-additions: FALLBACK_OPTION_B_DOWNLOAD" >> /var/log/mazz-build-fallbacks.log
+  exit 0
+fi
+
+ACTUAL_SHA=$(sha256sum "$TMPDIR/VBoxGuestAdditions.iso" | awk '{print $1}')
+if [ "$ACTUAL_SHA" != "$VBOX_ISO_SHA256" ]; then
+  echo "[FALLBACK] SHA256 invalide pour VBoxGuestAdditions : attendu=$VBOX_ISO_SHA256 obtenu=$ACTUAL_SHA -> Option B." >&2
+  echo "vbox-guest-additions: FALLBACK_OPTION_B_SHA256" >> /var/log/mazz-build-fallbacks.log
+  exit 0
+fi
+
+# Extraction sans loop-mount (compatible conteneur CI) puis purge immédiate de xorriso/bzip2
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xorriso bzip2
+
+xorriso -osirrox on -indev "$TMPDIR/VBoxGuestAdditions.iso" \
+  -extract /VBoxLinuxAdditions.run "$TMPDIR/VBoxLinuxAdditions.run"
+
+chmod +x "$TMPDIR/VBoxLinuxAdditions.run"
+sh "$TMPDIR/VBoxLinuxAdditions.run" --noexec --keep --target "$TMPDIR/run-extract"
+
+TARBALL=$(find "$TMPDIR/run-extract" -maxdepth 2 -name 'VBoxGuestAdditions-amd64.tar.bz2' | head -n 1 || true)
+if [ -z "$TARBALL" ] || [ ! -f "$TARBALL" ]; then
+  echo "[FALLBACK] Archive amd64 introuvable dans VBoxLinuxAdditions.run -> Option B." >&2
+  echo "vbox-guest-additions: FALLBACK_OPTION_B_EXTRACT" >> /var/log/mazz-build-fallbacks.log
+  exit 0
+fi
+
+mkdir -p "$TMPDIR/payload"
+tar -xjf "$TARBALL" -C "$TMPDIR/payload"
+
+INSTALLED=0
+for bin_name in VBoxClient VBoxControl; do
+  SRC=$(find "$TMPDIR/payload" -type f -name "$bin_name" | head -n 1 || true)
+  if [ -n "$SRC" ]; then
+    install -Dm755 "$SRC" "/usr/bin/${bin_name}"
+    INSTALLED=$((INSTALLED + 1))
+  fi
+done
+
+VBOX_SVC=$(find "$TMPDIR/payload" -type f -name 'VBoxService' | head -n 1 || true)
+if [ -n "$VBOX_SVC" ]; then
+  install -Dm755 "$VBOX_SVC" /usr/sbin/VBoxService
+  INSTALLED=$((INSTALLED + 1))
+fi
+
+VBOX_ALL=$(find "$TMPDIR/payload" -type f -name 'VBoxClient-all' | head -n 1 || true)
+if [ -n "$VBOX_ALL" ]; then
+  install -Dm755 "$VBOX_ALL" /usr/bin/VBoxClient-all
+fi
+
+if [ "$INSTALLED" -lt 2 ]; then
+  echo "[FALLBACK] Binaires user-space VirtualBox incomplets (${INSTALLED}) -> Option B." >&2
+  echo "vbox-guest-additions: FALLBACK_OPTION_B_INCOMPLETE" >> /var/log/mazz-build-fallbacks.log
+  exit 0
+fi
+
+# Chargement auto des modules noyau Linux 6.12 mainline uniquement sous VirtualBox
+cat > /etc/systemd/system/mazz-vboxguest-service.service <<'EOF'
+[Unit]
+Description=MAZZ OS VirtualBox Guest Service (mainline kernel modules + user-space)
+ConditionVirtualization=oracle
+After=systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStartPre=-/sbin/modprobe vboxguest
+ExecStartPre=-/sbin/modprobe vboxsf
+ExecStart=/usr/sbin/VBoxService -f
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl enable mazz-vboxguest-service.service || true
+
+# Autostart X11 VBoxClient (presse-papiers + redimensionnement dynamique VMSVGA) uniquement sous VirtualBox
+cat > /usr/local/bin/mazz-vboxclient-start <<'EOF'
+#!/bin/sh
+if [ "$(systemd-detect-virt 2>/dev/null || true)" = "oracle" ]; then
+  /usr/bin/VBoxClient --clipboard 2>/dev/null || true
+  /usr/bin/VBoxClient --vmsvga 2>/dev/null || /usr/bin/VBoxClient --display 2>/dev/null || true
+  /usr/bin/VBoxClient --seamless 2>/dev/null || true
+fi
+EOF
+chmod 755 /usr/local/bin/mazz-vboxclient-start
+
+mkdir -p /etc/xdg/autostart
+cat > /etc/xdg/autostart/mazz-vboxclient.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=VirtualBox Guest Client (MAZZ OS)
+Exec=/usr/local/bin/mazz-vboxclient-start
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1
+EOF
+
+echo " * VirtualBox Guest Additions ${VBOX_VER} user-space installés (${INSTALLED} binaires, zéro gcc/headers)."

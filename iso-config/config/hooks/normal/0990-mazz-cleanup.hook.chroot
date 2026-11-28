@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0990] Vérifications finales & nettoyage chroot ==="
+
+# Vérifie qu'aucun paquet banni (Akonadi / KMail) n'a été aspiré
+for banned in akonadi-server kmail kde-full; do
+  if dpkg-query -W -f='${Status}' "$banned" 2>/dev/null | grep -q "install ok installed"; then
+    echo "[ERREUR] Paquet interdit présent dans le chroot ISO : $banned" >&2
+    exit 1
+  fi
+done
+
+# Configure les sources APT deb822 propres également pour la session Live
+rm -f /etc/apt/sources.list
+cat > /etc/apt/sources.list.d/debian.sources <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb deb-src
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+cat > /etc/apt/sources.list.d/debian-backports.sources <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian
+Suites: trixie-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+# Nettoyage des caches APT/temporaires avant mksquashfs (préserve /var/cache/mazz-local-repo)
+apt-get autoremove -y --purge || true
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /var/cache/debconf/*-old
+find /var/log -type f ! -name 'mazz-build-fallbacks.log' -exec truncate -s 0 {} + || true

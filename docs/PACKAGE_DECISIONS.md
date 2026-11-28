@@ -1,34 +1,56 @@
 # MAZZ OS — Registre des Décisions Paquets (`debian:trixie`)
 
-> **Règle non négociable n°1 (`AGENTS.md`) :** aucun nom de paquet APT n'est jamais inventé ni supposé. Chaque paquet inscrit dans `iso-config/` ou `packages/meta/` doit être vérifié par `apt-cache policy <pkg>` dans un environnement `debian:trixie` (`main contrib non-free-firmware`) et consigné ici.
+> **Règle non négociable n°1 (`AGENTS.md`) :** aucun nom de paquet APT n'est inventé ni supposé. Chaque paquet inscrit dans `iso-config/` ou `packages/meta/` est vérifié par `apt-cache policy <pkg>` dans `debian:trixie` (`main contrib non-free non-free-firmware`) et consigné ici.
 
 ---
 
 ## 1. Légende des statuts
 
-- `EN_ATTENTE_VERIF` : prévu par le cahier des charges, vérification `apt-cache policy` planifiée dans la phase correspondante.
 - `VERIFIE_APT` : nom exact et version candidat confirmés dans `debian:trixie`.
-- `REMPLACE_FLATPAK` : absent ou trop ancien dans `trixie`, fourni via Flatpak.
-- `REMPLACE_LAB` : isolé volontairement dans un Lab Distrobox/Podman ou `uv`/`pixi` (conflits ABI/dépendances).
-- `BUILD_SOURCE` : compilé / empaqueté depuis les sources dans notre dépôt APT `mazz-*`.
+- `REMPLACE_FLATPAK` : absent ou préférable via Flathub.
+- `REMPLACE_LAB` : isolé dans un Lab Distrobox/Podman ou `uv`/`pixi` (conflits ABI/dépendances, ex. ROS 2).
+- `BUILD_SOURCE` : source épinglée par commit SHA + SHA256 ou paquet `.deb` maison (`packages/`).
+- `ABANDONNE` : indisponible/non maintenu, raison documentée.
 
 ---
 
-## 2. Décisions préliminaires verrouillées (Phase 0)
+## 2. Arbitrages système structurants (M1 CORE)
 
-| Besoin | Décision / Candidat | Couche | Statut | Justification & preuve |
+| Besoin | Décision / Candidat | Méthode | Statut | Justification & preuve |
 | --- | --- | --- | --- | --- |
-| Compression RAM (ZRAM) | `systemd-zram-generator` (au lieu de `zram-tools`) | APT (Phase 1) | `EN_ATTENTE_VERIF` | Intégration systemd native + `zstd`. À confirmer par `apt-cache policy` en Phase 1. |
-| ROS 2 + Gazebo + MoveIt2 | Lab Ubuntu 24.04 + ROS 2 Jazzy (`mazz-lab-robotics`) | `REMPLACE_LAB` | `VERROUILLE` | ROS 2 cible officiellement Ubuntu LTS, pas Debian Trixie ; évite toute casse glibc/Boost/Python. |
-| OpenFOAM + Geant4 | Lab dédié (`mazz-lab-physics`) | `REMPLACE_LAB` | `VERROUILLE` | Chaînes de compilation C++/CMake/MPI isolées de la base Debian. |
-| RDKit + stack Bio/Chimie Python | Environnement `uv` / `pixi` (`mazz-lab-bio-chem`) | `REMPLACE_LAB` | `VERROUILLE` | Évite les conflits NumPy/Python avec les outils système. |
-| Sandbox analyse binaire | Conteneur réseau coupé + Bubblewrap/Firejail (`mazz-lab-cyber`) | `REMPLACE_LAB` | `VERROUILLE` | Isolation stricte du `$HOME` et du réseau pour tout binaire inconnu. |
-| MAZZ Code & MazzRE | Paquets `.deb` propres (`packages/`) | `BUILD_SOURCE` | `VERROUILLE` | Logiciels natifs MAZZ ÆNGENIUM construits et signés dans le dépôt MAZZ. |
+| Compression RAM (ZRAM) | `systemd-zram-generator` (`1.2.1-2`) | APT (`trixie/main`) | `VERIFIE_APT` | Intégration systemd native + `zstd` (50 % RAM), préféré à `zram-tools`. |
+| Guest Additions VirtualBox (`virtualbox-guest-*` absents de `trixie`, `trixie-fasttrack` 404) | `VBoxGuestAdditions_7.2.8.iso` (extraction binaires user-space `VBoxClient` + modules mainline Linux 6.12 `vboxguest`/`vboxsf`/`vmwgfx` + `xserver-xorg-video-vmware`) | `BUILD_SOURCE` (Option A) | `VERIFIE` | SHA256 officiel Oracle vérifié : `169acb9361ade42d32500f51b48ad366fdfdb094b5e3fb422d640c1416a6b216`. Repli automatique vers Option B (`xserver-xorg-video-vmware` + `spice-vdagent` + `qemu-guest-agent`). |
+| Snapshots bootables GRUB (`grub-btrfs` absent de `trixie`) | `Antynea/grub-btrfs` tag `v4.14` commit `2fcfbe967637166b88dadd49c834807243a941bf` | `BUILD_SOURCE` (Option A) | `VERIFIE` | Tarball SHA256 `903d56425762daae598acb132d4f0f23ded87ab024da9e09cef9bbe305993f5b` ; scripts POSIX purs dépendant uniquement de `btrfs-progs`, `gawk`, `inotify-tools` (tous en `trixie/main`). |
+| Exclusion Baloo / Akonadi / KMail | Pinning `-1` sur `akonadi-*`, `kmail`, `kdepim-*`, `kde-full`, `kde-standard` **uniquement pendant le build ISO** (retiré post-installation). `baloo6` (dépendance dure de `dolphin`) laissé installé mais démon désactivé (`baloofilerc`, `kde-baloo.service` masqué, autostart `Hidden=true`). | Config système | `VERIFIE` | `apt-cache depends dolphin` impose `baloo6` ; le retrait du pin post-install garantit la liberté APT sur système installé (Avenant 1). |
+| ROS 2 + Gazebo + MoveIt2 | Lab Ubuntu 24.04 (`mazz-lab-robotics`) | `REMPLACE_LAB` | `VERROUILLE` | ROS 2 Jazzy cible officiellement Ubuntu 24.04 LTS, pas Debian Trixie. |
+| OpenFOAM + Geant4 | Lab dédié (`mazz-lab-physics`) | `REMPLACE_LAB` | `VERROUILLE` | Chaînes scientifiques C++/CMake/MPI isolées de la base Debian. |
+| Bio-Chimie Python (`RDKit`, `Biopython`) | Environnement `uv`/`pixi` (`mazz-lab-bio-chem`) | `REMPLACE_LAB` | `VERROUILLE` | Évite tout conflit de bibliothèques Python avec les paquets système. |
+| Sandbox analyse binaire | Conteneur réseau coupé + Bubblewrap/Firejail (`mazz-lab-cyber`) | `REMPLACE_LAB` | `VERROUILLE` | Isolation stricte `$HOME` et réseau pour l'analyse défensive/pédagogique. |
 
 ---
 
-## 3. Journal de vérification `apt-cache policy` (à remplir à partir de la Phase 1)
+## 3. Journal de vérification `apt-cache policy` — Phase 1 (M1 CORE, 2026-11-28)
 
-| Phase | Paquet demandé | Nom vérifié `debian:trixie` | Version candidat | Composant (`main`/`contrib`/`non-free-firmware`) | Décision | Date |
+Audit exécuté dans `debian:trixie` (`deb.debian.org/debian trixie`, `trixie-updates`, `security.debian.org trixie-security`, `main contrib non-free-firmware`).
+
+| Phase | Paquet demandé | Nom vérifié `debian:trixie` | Version candidat | Composant | Décision | Date |
 | --- | --- | --- | --- | --- | --- | --- |
-| Phase 1 | *(sera rempli dès l'audit `debian:trixie` de la Phase 1)* | — | — | — | `EN_ATTENTE_VERIF` | — |
+| M1 | Noyau Linux 6.12 LTS | `linux-image-amd64` | `6.12.118-1` | `trixie-security/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Boot Live | `live-boot`, `live-config`, `live-config-systemd` | `1:20250815~deb13u1`, `11.0.5` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Outils build ISO | `live-build`, `debootstrap`, `squashfs-tools`, `xorriso` | `1:20250505+deb13u1`, `1.0.141`, `4.6.1`, `1.5.6` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | GRUB EFI & BIOS + dual-boot | `grub-efi-amd64`, `grub-efi-amd64-bin`, `grub-pc`, `grub-pc-bin`, `shim-signed`, `efibootmgr`, `os-prober` | `2.12-9+deb13u4`, `1.51~1+deb13u1`, `18-2`, `1.83` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Installeur Calamares | `calamares`, `calamares-settings-debian` | `3.3.14-1`, `13.0.13-1` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Stockage / FS / LUKS2 | `btrfs-progs`, `dosfstools`, `e2fsprogs`, `parted`, `gdisk`, `cryptsetup`, `cryptsetup-initramfs` | `6.14-1`, `4.2-1.2`, `1.47.2`, `3.6-5`, `1.0.10`, `2:2.7.5-2` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Snapshots Btrfs | `snapper`, `inotify-tools`, `gawk` | `0.10.6-1.2`, `4.23.9.0-2+b1`, `1:5.2.1-2+b1` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | `grub-btrfs` | *(absent de trixie)* | `ABSENT` | — | `BUILD_SOURCE` (`v4.14`, commit `2fcfbe96...`) | 2026-11-28 |
+| M1 | Plasma 6.3 minimal | `plasma-desktop`, `plasma-workspace`, `sddm`, `sddm-theme-breeze`, `kwin-wayland`, `kwin-x11`, `konsole`, `dolphin`, `plasma-nm`, `plasma-pa`, `powerdevil`, `kscreen`, `systemsettings`, `polkit-kde-agent-1`, `xdg-desktop-portal-kde` | `4:6.3.6-*`, `0.21.0+git...`, `4:25.04.*` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | `plasma-workspace-wayland` / `-x11` | *(fusionnés dans `plasma-workspace` + `kwin-*`)* | `ABSENT` | — | Remplacé par `plasma-workspace` + `kwin-wayland` + `kwin-x11` | 2026-11-28 |
+| M1 | Xorg & pilotes vidéo | `xorg`, `xserver-xorg-video-vmware`, `xserver-xorg-video-vesa`, `xserver-xorg-input-all`, `mesa-vulkan-drivers`, `intel-media-va-driver` | `1:7.7+24`, `1:13.4.0-1`, `25.0.7`, `25.2.3` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Audio & Réseau | `pipewire`, `pipewire-audio`, `pipewire-pulse`, `pipewire-alsa`, `wireplumber`, `network-manager`, `wpasupplicant`, `openssh-client`, `systemd-timesyncd` | `1.4.2-1`, `0.5.8-2`, `1.52.1-1`, `2:2.10-24` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Firmware & microcodes | `firmware-linux-free`, `firmware-misc-nonfree`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-intel-graphics`, `firmware-intel-sound`, `intel-microcode`, `amd64-microcode` | `20241210-2`, `20250410-2`, `3.20260925.1` | `main` & `non-free-firmware` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | VirtualBox Guest Additions | `virtualbox-guest-utils`, `virtualbox-guest-x11` *(absents de trixie)* | `ABSENT` | — | `BUILD_SOURCE` (`VBoxGuestAdditions_7.2.8.iso` user-space + `vmwgfx`/`xserver-xorg-video-vmware`) | 2026-11-28 |
+| M1 | Agents VM génériques | `qemu-guest-agent`, `spice-vdagent` | `1:10.0.13+ds`, `0.22.1-4.1` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | ZRAM & OOM | `systemd-zram-generator`, `earlyoom` | `1.2.1-2`, `1.8.2-1` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Pare-feu | `ufw`, `nftables` | `0.36.2-9`, `1.1.3-1` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Conteneurs rootless | `podman`, `distrobox`, `uidmap`, `slirp4netns`, `fuse-overlayfs` | `5.4.2`, `1.8.1.2-1`, `1:4.17.4`, `1.2.1`, `1.14` | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
+| M1 | Utilitaires système | `sudo`, `curl`, `ca-certificates`, `gnupg`, `git`, `nano`, `btop`, `locales`, `keyboard-configuration`, `console-setup`, `lsb-release` | tous vérifiés | `trixie/main` | `VERIFIE_APT` | 2026-11-28 |
