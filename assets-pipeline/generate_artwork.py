@@ -836,7 +836,7 @@ Rectangle {
         var raw = sessionModel.data(idx, 0) || sessionModel.data(idx, 258) || "MAZZ Desktop"
         var s = String(raw).trim()
         if (s.indexOf("/") !== -1) {
-            s = s.substring(s.lastIndexOf("/") + 1).replace(/\.desktop$/i, "")
+            s = s.substring(s.lastIndexOf("/") + 1).replace(/\\.desktop$/i, "")
         }
         var low = s.toLowerCase()
         if (low === "plasmax11" || low.indexOf("x11") !== -1) return "MAZZ Desktop (X11)"

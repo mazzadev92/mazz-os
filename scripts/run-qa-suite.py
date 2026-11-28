@@ -133,23 +133,22 @@ def run_qa_vm(iso_path: Path, out_dir: Path, timeout_s: int, memory_mb: int, cpu
                 if proc.poll() is not None:
                     print(f"[QA-VM] VM arretee proprement en {int(time.monotonic() - start)}s (code={proc.returncode})")
                     break
-                time.sleep(15)
+                time.sleep(20)
                 elapsed = int(time.monotonic() - start)
-                if not sddm_login_attempted and elapsed >= (40 if has_kvm else 140):
-                    cur_f = qmp.screendump(tmp / f"poll-{elapsed}.ppm")
-                    st = smoke.analyze_frame(*cur_f)
-                    if st["width"] >= 800 and st["non_black_pct"] >= 50.0 and last_f is not None:
-                        diff = smoke.diff_frames(last_f, cur_f)
-                        if diff <= 1.0:
-                            smoke.write_png(out_dir / "t1b-prelogin-or-desktop.png", *cur_f)
-                            transitions["prelogin_or_desktop"] = st
-                            print(f"[QA-VM] Ecran stable a t=+{elapsed}s (luma={st['mean_luma']}, colors={st['quantized_colors']}) -> envoi mot de passe live par securite...")
-                            # If already on desktop, typing into empty desktop is harmless; if on SDDM password field, logs right in!
-                            for k in ("l", "i", "v", "e", "ret"):
-                                qmp.send_key(k)
-                                time.sleep(0.15)
-                            sddm_login_attempted = True
-                    last_f = cur_f
+                cur_f = qmp.screendump(tmp / f"poll-{elapsed}.ppm")
+                st = smoke.analyze_frame(*cur_f)
+                diff = smoke.diff_frames(last_f, cur_f) if last_f is not None else 100.0
+                print(f"[QA-VM] t=+{elapsed}s | {st['width']}x{st['height']} luma={st['mean_luma']} colors={st['quantized_colors']} diff={diff}%", flush=True)
+                if not sddm_login_attempted and elapsed >= (40 if has_kvm else 120):
+                    if st["width"] >= 800 and st["non_black_pct"] >= 40.0 and diff <= 2.0:
+                        smoke.write_png(out_dir / "t1b-prelogin-or-desktop.png", *cur_f)
+                        transitions["prelogin_or_desktop"] = st
+                        print(f"[QA-VM] Ecran stable a t=+{elapsed}s -> envoi mot de passe live par securite...", flush=True)
+                        for k in ("l", "i", "v", "e", "ret"):
+                            qmp.send_key(k)
+                            time.sleep(0.18)
+                        sddm_login_attempted = True
+                last_f = cur_f
 
             if proc.poll() is None:
                 print("[QA-VM] Timeout atteint, capture finale QMP avant arret...")

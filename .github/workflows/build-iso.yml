@@ -229,36 +229,46 @@ jobs:
               cd /work/artifacts
               sha256sum "${ISO_NAME_PREFIX}.iso" > SHA256SUMS
 
-              # 5. Build QA non distribue (Avenant 4 Section 6) : injecte les outils QA dans le chroot
-              # deja construit et re-packe uniquement mazz-os-qa.iso en ~45 secondes.
+              # 5. Build QA non distribue (Avenant 4 Section 6) : overlayfs propre par-dessus le chroot
+              # deja valide -> z-mazz-qa.squashfs (~4s), sans jamais toucher filesystem.squashfs !
               if [ "${MILESTONE}" != "core" ]; then
-                echo "=== Construction de l ISO QA non distribuee ==="
+                echo "=== Construction de l ISO QA non distribuee (overlay z-mazz-qa.squashfs) ==="
                 cd /work/iso-config
-                mount -t proc proc chroot/proc || true
-                mount -t sysfs sys chroot/sys || true
-                mount --bind /dev chroot/dev || true
-                mount --bind /dev/pts chroot/dev/pts || true
-                cp -L /etc/resolv.conf chroot/etc/resolv.conf || true
-                chroot chroot apt-get update -qq
-                chroot chroot env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                rm -rf /tmp/qa-upper /tmp/qa-work /tmp/qa-merged
+                mkdir -p /tmp/qa-upper /tmp/qa-work /tmp/qa-merged
+                mount -t overlay overlay -o lowerdir=/work/iso-config/chroot,upperdir=/tmp/qa-upper,workdir=/tmp/qa-work /tmp/qa-merged
+                mount -t proc proc /tmp/qa-merged/proc
+                mount -t sysfs sys /tmp/qa-merged/sys
+                mount --bind /dev /tmp/qa-merged/dev
+                mount --bind /dev/pts /tmp/qa-merged/dev/pts || true
+                cp -L /etc/resolv.conf /tmp/qa-merged/etc/resolv.conf || true
+
+                chroot /tmp/qa-merged apt-get update -qq
+                chroot /tmp/qa-merged env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
                   xdotool scrot wmctrl x11-utils x11-xserver-utils \
                   gtk-3-examples gtk-4-examples tesseract-ocr tesseract-ocr-fra \
                   python3-pil python3-pyqt6 libnotify-bin
-                chroot chroot apt-get clean
-                umount chroot/dev/pts chroot/dev chroot/sys chroot/proc 2>/dev/null || true
+                chroot /tmp/qa-merged apt-get clean
 
-                install -m 755 /work/scripts/qa-qt6-gallery.py chroot/usr/local/bin/qa-qt6-gallery.py
-                install -m 755 /work/scripts/qa-in-guest.py chroot/usr/local/bin/qa-in-guest.py
-                mkdir -p chroot/etc/profile.d chroot/etc/xdg/autostart
-                echo "export QT_LOGGING_RULES=\"qt.qml.*=true\"" > chroot/etc/profile.d/99-mazz-qa-qml.sh
-                printf "[Desktop Entry]\nType=Application\nName=MAZZ QA Automated Runner\nExec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py\nOnlyShowIn=KDE;\nNoDisplay=true\n" > chroot/etc/xdg/autostart/mazz-qa-runner.desktop
-                mksquashfs chroot binary/live/filesystem.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
+                install -m 755 /work/scripts/qa-qt6-gallery.py /tmp/qa-merged/usr/local/bin/qa-qt6-gallery.py
+                install -m 755 /work/scripts/qa-in-guest.py /tmp/qa-merged/usr/local/bin/qa-in-guest.py
+                mkdir -p /tmp/qa-merged/etc/profile.d /tmp/qa-merged/etc/xdg/autostart
+                echo "export QT_LOGGING_RULES=\"qt.qml.*=true\"" > /tmp/qa-merged/etc/profile.d/99-mazz-qa-qml.sh
+                printf "[Desktop Entry]\nType=Application\nName=MAZZ QA Automated Runner\nExec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py\nOnlyShowIn=KDE;\nNoDisplay=true\n" > /tmp/qa-merged/etc/xdg/autostart/mazz-qa-runner.desktop
+
+                umount -lf /tmp/qa-merged/dev/pts /tmp/qa-merged/dev /tmp/qa-merged/sys /tmp/qa-merged/proc 2>/dev/null || true
+                umount -lf /tmp/qa-merged 2>/dev/null || true
+                rm -rf /tmp/qa-upper/proc /tmp/qa-upper/sys /tmp/qa-upper/dev /tmp/qa-upper/run /tmp/qa-upper/tmp /tmp/qa-upper/var/cache/apt/archives/*.deb
+
+                mksquashfs /tmp/qa-upper binary/live/z-mazz-qa.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
+                # Active la console serie uniquement dans l ISO QA interne pour le diagnostic CI
+                sed -i "s/quiet splash/console=tty0 console=ttyS0,115200n8/" binary/boot/grub/grub.cfg || true
                 rm -f .build/binary_iso *.iso
                 lb binary_iso
                 QA_ISO_FOUND=$(ls -1 *.iso 2>/dev/null | head -n 1 || true)
                 if [ -n "$QA_ISO_FOUND" ]; then
                   mv "$QA_ISO_FOUND" /work/artifacts/mazz-os-qa.iso
-                  ls -lh /work/artifacts/mazz-os-qa.iso
+                  ls -lh /work/artifacts/mazz-os-qa.iso binary/live/*.squashfs
                 fi
               fi
             '
