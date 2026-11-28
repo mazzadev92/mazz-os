@@ -44,7 +44,7 @@ Sous Windows sans `make` natif, les mêmes cibles s'exécutent directement via W
 
 ## Avancement par phases
 
-- [ ] **Phase 0** — Fondations du dépôt, règles, documentation, `Makefile` & `lint`
+- [x] **Phase 0** — Fondations du dépôt, règles, documentation, `Makefile` & `lint`
 - [ ] **Phase 1** — ISO Core bootable Debian 13 + KDE Plasma 6 minimal + CI GitHub Actions (V0.1 « SEED »)
 - [ ] **Phase 2** — Identité visuelle complète (`mazz-artwork`, `mazz-desktop-config`, GRUB, Plymouth, SDDM, sons)
 - [ ] **Phase 3** — Cœur système MAZZ (`mazz-core-cli`, `mazz-hw-adapt`, sandbox isolée)
