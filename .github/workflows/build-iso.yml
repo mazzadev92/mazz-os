@@ -229,38 +229,40 @@ jobs:
               cd /work/artifacts
               sha256sum "${ISO_NAME_PREFIX}.iso" > SHA256SUMS
 
-              # 5. Build QA non distribue (Avenant 4 Section 6) : overlayfs propre par-dessus le chroot
-              # deja valide -> z-mazz-qa.squashfs (~4s), sans jamais toucher filesystem.squashfs !
+              # 5. Build QA non distribue (Avenant 4 Section 6) : overlayfs sur ext4 hote (/work/.qa-ovl)
+              # par-dessus chroot -> z-mazz-qa.squashfs (~4s), sans jamais toucher filesystem.squashfs !
               if [ "${MILESTONE}" != "core" ]; then
                 echo "=== Construction de l ISO QA non distribuee (overlay z-mazz-qa.squashfs) ==="
                 cd /work/iso-config
-                rm -rf /tmp/qa-upper /tmp/qa-work /tmp/qa-merged
-                mkdir -p /tmp/qa-upper /tmp/qa-work /tmp/qa-merged
-                mount -t overlay overlay -o lowerdir=/work/iso-config/chroot,upperdir=/tmp/qa-upper,workdir=/tmp/qa-work /tmp/qa-merged
-                mount -t proc proc /tmp/qa-merged/proc
-                mount -t sysfs sys /tmp/qa-merged/sys
-                mount --bind /dev /tmp/qa-merged/dev
-                mount --bind /dev/pts /tmp/qa-merged/dev/pts || true
-                cp -L /etc/resolv.conf /tmp/qa-merged/etc/resolv.conf || true
+                OVL="/work/.qa-ovl"
+                rm -rf "$OVL"
+                mkdir -p "$OVL/upper" "$OVL/work" "$OVL/merged"
+                mount -t overlay overlay -o "lowerdir=/work/iso-config/chroot,upperdir=$OVL/upper,workdir=$OVL/work" "$OVL/merged"
+                mount -t proc proc "$OVL/merged/proc"
+                mount -t sysfs sys "$OVL/merged/sys"
+                mount --bind /dev "$OVL/merged/dev"
+                mount --bind /dev/pts "$OVL/merged/dev/pts" || true
+                cp -L /etc/resolv.conf "$OVL/merged/etc/resolv.conf" || true
 
-                chroot /tmp/qa-merged apt-get update -qq
-                chroot /tmp/qa-merged env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                chroot "$OVL/merged" apt-get update -qq
+                chroot "$OVL/merged" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
                   xdotool scrot wmctrl x11-utils x11-xserver-utils \
                   gtk-3-examples gtk-4-examples tesseract-ocr tesseract-ocr-fra \
                   python3-pil python3-pyqt6 libnotify-bin
-                chroot /tmp/qa-merged apt-get clean
+                chroot "$OVL/merged" apt-get clean
 
-                install -m 755 /work/scripts/qa-qt6-gallery.py /tmp/qa-merged/usr/local/bin/qa-qt6-gallery.py
-                install -m 755 /work/scripts/qa-in-guest.py /tmp/qa-merged/usr/local/bin/qa-in-guest.py
-                mkdir -p /tmp/qa-merged/etc/profile.d /tmp/qa-merged/etc/xdg/autostart
-                echo "export QT_LOGGING_RULES=\"qt.qml.*=true\"" > /tmp/qa-merged/etc/profile.d/99-mazz-qa-qml.sh
-                printf "[Desktop Entry]\nType=Application\nName=MAZZ QA Automated Runner\nExec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py\nOnlyShowIn=KDE;\nNoDisplay=true\n" > /tmp/qa-merged/etc/xdg/autostart/mazz-qa-runner.desktop
+                install -m 755 /work/scripts/qa-qt6-gallery.py "$OVL/merged/usr/local/bin/qa-qt6-gallery.py"
+                install -m 755 /work/scripts/qa-in-guest.py "$OVL/merged/usr/local/bin/qa-in-guest.py"
+                mkdir -p "$OVL/merged/etc/profile.d" "$OVL/merged/etc/xdg/autostart"
+                echo "export QT_LOGGING_RULES=\"qt.qml.*=true\"" > "$OVL/merged/etc/profile.d/99-mazz-qa-qml.sh"
+                printf "[Desktop Entry]\nType=Application\nName=MAZZ QA Automated Runner\nExec=/usr/bin/python3 /usr/local/bin/qa-in-guest.py\nOnlyShowIn=KDE;\nNoDisplay=true\n" > "$OVL/merged/etc/xdg/autostart/mazz-qa-runner.desktop"
 
-                umount -lf /tmp/qa-merged/dev/pts /tmp/qa-merged/dev /tmp/qa-merged/sys /tmp/qa-merged/proc 2>/dev/null || true
-                umount -lf /tmp/qa-merged 2>/dev/null || true
-                rm -rf /tmp/qa-upper/proc /tmp/qa-upper/sys /tmp/qa-upper/dev /tmp/qa-upper/run /tmp/qa-upper/tmp /tmp/qa-upper/var/cache/apt/archives/*.deb
+                umount -lf "$OVL/merged/dev/pts" "$OVL/merged/dev" "$OVL/merged/sys" "$OVL/merged/proc" 2>/dev/null || true
+                umount -lf "$OVL/merged" 2>/dev/null || true
+                rm -rf "$OVL/upper/proc" "$OVL/upper/sys" "$OVL/upper/dev" "$OVL/upper/run" "$OVL/upper/tmp" "$OVL/upper/var/cache/apt/archives/"*.deb
 
-                mksquashfs /tmp/qa-upper binary/live/z-mazz-qa.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
+                mksquashfs "$OVL/upper" binary/live/z-mazz-qa.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
+                rm -rf "$OVL"
                 # Active la console serie uniquement dans l ISO QA interne pour le diagnostic CI
                 sed -i "s/quiet splash/console=tty0 console=ttyS0,115200n8/" binary/boot/grub/grub.cfg || true
                 rm -f .build/binary_iso *.iso
