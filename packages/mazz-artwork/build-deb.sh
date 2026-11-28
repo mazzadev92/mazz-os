@@ -9,7 +9,9 @@ trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$OUT_DIR" "$STAGE/DEBIAN"
 
-python3 "${ROOT_DIR}/assets-pipeline/generate_artwork.py" --out "$STAGE"
+python3 "${ROOT_DIR}/assets-pipeline/generate_artwork.py" \
+  --out "$STAGE" \
+  --bootloaders-out "${ROOT_DIR}/iso-config/config/bootloaders"
 
 cat > "$STAGE/DEBIAN/control" <<EOF
 Package: mazz-artwork

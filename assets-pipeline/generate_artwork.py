@@ -116,7 +116,7 @@ def build_wallpaper_svg(width: int, height: int, variant: str = "desktop") -> st
     wm_inner = load_svg_inner(SRC_SVG / "mazz-wordmark.svg")
     hex_inner = load_svg_inner(SRC_SVG / "aengenium-systems-mark.svg")
 
-    bg = "#060907" if variant == "grub" else "#090D0A"
+    bg = "#060907" if variant in ("grub", "live-splash") else "#090D0A"
     cx = width / 2.0
     cy = height * (0.44 if variant == "desktop" else 0.42)
     leaf_scale = (height / 1200.0) * (0.34 if variant == "desktop" else 0.22)
@@ -142,6 +142,19 @@ def build_wallpaper_svg(width: int, height: int, variant: str = "desktop") -> st
   </g>
   <line x1="{cx - 120:.1f}" y1="{cy + r_outer * 0.72 + 165 * wm_scale:.1f}" x2="{cx + 120:.1f}" y2="{cy + r_outer * 0.72 + 165 * wm_scale:.1f}" stroke="#C9A57A" stroke-opacity="0.55" stroke-width="1"/>
   <text x="{cx:.1f}" y="{cy + r_outer * 0.72 + 195 * wm_scale:.1f}" text-anchor="middle" fill="#D8CAB7" fill-opacity="0.72" font-family="sans-serif" font-size="13" letter-spacing="6">ENGINEERING TOMORROW</text>
+'''
+    elif variant == "live-splash":
+        leaf_scale = (height / 600.0) * 0.165
+        wm_scale = (height / 600.0) * 0.28
+        cy = height * 0.26
+        r_outer = int(height * 0.17)
+        r_inner = int(height * 0.13)
+        footer = f'''
+  <g transform="translate({cx - 270 * wm_scale:.1f}, {height * 0.41:.1f}) scale({wm_scale:.4f})">
+    {wm_inner}
+  </g>
+  <line x1="{cx - 90:.1f}" y1="{height * 0.495:.1f}" x2="{cx + 90:.1f}" y2="{height * 0.495:.1f}" stroke="#C9A57A" stroke-opacity="0.65" stroke-width="1"/>
+  <text x="{cx:.1f}" y="{height * 0.53:.1f}" text-anchor="middle" fill="#94B89A" font-family="monospace" font-size="11" letter-spacing="4">ENGINEERING TOMORROW</text>
 '''
     elif variant == "grub":
         footer = f'''
@@ -980,7 +993,7 @@ Presentation {
                 Image { anchors.horizontalCenter: parent.horizontalCenter; source: "mazz-logo.png"; width: 120; height: 120; fillMode: Image.PreserveAspectFit }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "01 · OBSERVER"; color: "#C9A57A"; font.family: "JetBrains Mono"; font.pixelSize: 13; font.letterSpacing: 3 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "MAZZ OS — Engineering Tomorrow"; color: "#FDFCF6"; font.family: "Unbounded"; font.pixelSize: 24 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Socle Debian 13 souverain, Btrfs + Snapper, zéro télémétrie, 100 % hors-ligne."; color: "#D8CAB7"; font.family: "Instrument Sans"; font.pixelSize: 14 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Système souverain haute précision, Btrfs + Snapper, zéro télémétrie, 100 % hors-ligne."; color: "#D8CAB7"; font.family: "Instrument Sans"; font.pixelSize: 14 }
             }
         }
     }
@@ -1148,6 +1161,7 @@ Rectangle {
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate all MAZZ OS M2 artwork assets")
     parser.add_argument("--out", required=True, type=Path, help="Staging root directory (e.g. usr/ + etc/)")
+    parser.add_argument("--bootloaders-out", type=Path, default=None, help="Optional iso-config/config/bootloaders dir to render BIOS/UEFI splash.png")
     parser.add_argument("--skip-font-download", action="store_true")
     args = parser.parse_args()
 
@@ -1227,6 +1241,15 @@ def main() -> int:
             out / "usr/share/doc/mazz-artwork",
             skip_download=args.skip_font_download,
         )
+
+        # 11. Optional Live ISO BIOS (640x480) & UEFI (800x600) bootloader splashes (100% pure MAZZ OS)
+        if args.bootloaders_out is not None:
+            for sub, w, h in [("isolinux", 640, 480), ("grub-pc", 800, 600)]:
+                bdir = args.bootloaders_out / sub
+                bdir.mkdir(parents=True, exist_ok=True)
+                sp_svg = tmp_dir / f"live-splash-{sub}.svg"
+                sp_svg.write_text(build_wallpaper_svg(w, h, variant="live-splash"), encoding="utf-8")
+                rsvg(sp_svg, bdir / "splash.png", w, h)
 
     ply_bytes = sum(p.stat().st_size for p in (out / "usr/share/plymouth/themes/mazz-germination").rglob("*") if p.is_file())
     print(f"OK — mazz-artwork genere dans {out} (Plymouth 72 frames = {ply_bytes / 1048576:.2f} MiB)")

@@ -26,12 +26,12 @@ GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=false
 EOF
 
-# 3. Identité système complète (conserve /etc/debian_version et VERSION_CODENAME=trixie pour compatibilité scripts tiers)
+# 3. Identité système 100% MAZZ OS visible (conserve /etc/debian_version et VERSION_CODENAME=trixie sous le capot)
 cat > /etc/os-release <<'EOF'
-PRETTY_NAME="MAZZ OS 0.1 (SEED / Trixie)"
+PRETTY_NAME="MAZZ OS"
 NAME="MAZZ OS"
 VERSION_ID="0.1"
-VERSION="0.1 (Trixie)"
+VERSION="0.1"
 VERSION_CODENAME=trixie
 ID=mazz
 ID_LIKE=debian
@@ -40,6 +40,21 @@ HOME_URL="https://mazz-aengenium.mazz.workers.dev"
 SUPPORT_URL="https://github.com/mazzadev92/mazz-os"
 BUG_REPORT_URL="https://github.com/mazzadev92/mazz-os/issues"
 EOF
+
+printf "MAZZ OS — Engineering Tomorrow (\\\\l)\n\n" > /etc/issue
+printf "MAZZ OS — Engineering Tomorrow\n" > /etc/issue.net
+printf "MAZZ OS // Engineering Tomorrow\n" > /etc/motd
+
+# Remplace l'icône et le libellé de l'installeur Live (zéro icône/texte Debian visible)
+if [ -f /usr/share/pixmaps/mazz/mazz-app-icon.png ]; then
+  cp -f /usr/share/pixmaps/mazz/mazz-app-icon.png /usr/share/pixmaps/install-debian.png
+fi
+if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
+  sed -i 's/^Name=.*/Name=Installer MAZZ OS/' /usr/share/applications/calamares-install-debian.desktop
+  sed -i 's/^Name\[fr\]=.*/Name[fr]=Installer MAZZ OS/' /usr/share/applications/calamares-install-debian.desktop
+  sed -i 's/^Comment=.*/Comment=Installer MAZZ OS sur cet ordinateur/' /usr/share/applications/calamares-install-debian.desktop
+  sed -i 's/^Icon=.*/Icon=mazz-os/' /usr/share/applications/calamares-install-debian.desktop
+fi
 
 # 4. Zsh par défaut pour les nouveaux utilisateurs
 if [ -x /usr/bin/zsh ]; then

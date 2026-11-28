@@ -140,6 +140,8 @@ jobs:
               rm -f /work/iso-config/config/packages.chroot/*.deb
               if [ -x /work/packages/mazz-artwork/build-deb.sh ]; then
                 /work/packages/mazz-artwork/build-deb.sh /work/build/debs 0.1.0
+                rm -rf /work/iso-config/config/bootloaders/grub-efi
+                cp -a /work/iso-config/config/bootloaders/grub-pc /work/iso-config/config/bootloaders/grub-efi
               fi
               if [ -x /work/packages/mazz-desktop-config/build-deb.sh ]; then
                 /work/packages/mazz-desktop-config/build-deb.sh /work/build/debs 0.1.0
