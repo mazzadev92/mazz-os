@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0300] Installation grub-btrfs v4.14 (Option A, commit SHA + SHA256 épinglés) ==="
+
+GRUB_BTRFS_COMMIT="2fcfbe967637166b88dadd49c834807243a941bf"
+GRUB_BTRFS_URL="https://github.com/Antynea/grub-btrfs/archive/${GRUB_BTRFS_COMMIT}.tar.gz"
+GRUB_BTRFS_SHA256="903d56425762daae598acb132d4f0f23ded87ab024da9e09cef9bbe305993f5b"
+
+TMPDIR=$(mktemp -d /tmp/grub-btrfs.XXXXXX)
+trap 'rm -rf "$TMPDIR"' EXIT
+
+if curl -fsSL --retry 3 --connect-timeout 20 "$GRUB_BTRFS_URL" -o "$TMPDIR/grub-btrfs.tar.gz"; then
+  ACTUAL_SHA=$(sha256sum "$TMPDIR/grub-btrfs.tar.gz" | awk '{print $1}')
+  if [ "$ACTUAL_SHA" != "$GRUB_BTRFS_SHA256" ]; then
+    echo "[ERREUR] SHA256 invalide pour grub-btrfs : attendu=$GRUB_BTRFS_SHA256 obtenu=$ACTUAL_SHA" >&2
+    echo "grub-btrfs: FALLBACK_SHA_MISMATCH" >> /var/log/mazz-build-fallbacks.log
+    exit 0
+  fi
+
+  tar -xzf "$TMPDIR/grub-btrfs.tar.gz" -C "$TMPDIR"
+  SRC_DIR="$TMPDIR/grub-btrfs-${GRUB_BTRFS_COMMIT}"
+
+  install -Dm755 "$SRC_DIR/41_snapshots-btrfs" /etc/grub.d/41_snapshots-btrfs
+  install -Dm644 "$SRC_DIR/config" /etc/default/grub-btrfs/config
+  install -Dm755 "$SRC_DIR/grub-btrfsd" /usr/bin/grub-btrfsd
+  install -Dm644 "$SRC_DIR/grub-btrfsd.service" /lib/systemd/system/grub-btrfsd.service
+
+  # Adapte le chemin de grub-btrfsd dans le service systemd
+  sed -i 's|/usr/local/bin/grub-btrfsd|/usr/bin/grub-btrfsd|g' /lib/systemd/system/grub-btrfsd.service
+
+  # Ne démarre pas dans le Live (activé par Calamares post-install sur racine Btrfs)
+  systemctl disable grub-btrfsd.service 2>/dev/null || true
+  echo " * grub-btrfs v4.14 (${GRUB_BTRFS_COMMIT}) installé avec succès."
+else
+  echo "[FALLBACK] Téléchargement grub-btrfs échoué : repli sur Snapper seul." >&2
+  echo "grub-btrfs: FALLBACK_DOWNLOAD_FAILED" >> /var/log/mazz-build-fallbacks.log
+fi

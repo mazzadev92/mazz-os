@@ -1,0 +1,65 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0200] Construction du pool APT hors-ligne GRUB (EFI + BIOS) + LUKS2 ==="
+
+POOL_DIR="/var/cache/mazz-local-repo"
+mkdir -p "$POOL_DIR"
+
+apt-get update -qq
+
+# Résout la fermeture complète des paquets nécessaires à Calamares en EFI ET en BIOS hors-ligne
+TARGET_PKGS=(
+  grub-efi
+  grub-efi-amd64
+  grub-efi-amd64-bin
+  grub-efi-amd64-signed
+  grub-pc
+  grub-pc-bin
+  grub2-common
+  grub-common
+  shim-signed
+  efibootmgr
+  os-prober
+  cryptsetup
+  cryptsetup-initramfs
+  keyutils
+)
+
+ALL_PKGS=$(apt-cache depends --recurse --no-recommends --no-suggests --no-conflicts --no-breaks --no-replaces --no-enhances "${TARGET_PKGS[@]}" \
+  | awk '/^\w/ {print $1}' | sort -u)
+
+cd "$POOL_DIR"
+for pkg in "${TARGET_PKGS[@]}" $ALL_PKGS; do
+  # Télécharge uniquement les paquets GRUB/boot/crypto critiques ou non encore installés
+  if [[ "$pkg" == grub* || "$pkg" == shim* || "$pkg" == cryptsetup* || "$pkg" == keyutils* || "$pkg" == efibootmgr* || "$pkg" == os-prober* || "$pkg" == libefivar* || "$pkg" == libefiboot* ]] || ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
+    apt-get download -qq "$pkg" 2>/dev/null || true
+  fi
+done
+
+# Génère Packages et Packages.gz en Python pur (sans dépendre de dpkg-dev dans l'ISO)
+python3 - "$POOL_DIR" <<'PYEOF'
+import gzip, hashlib, os, subprocess, sys
+from pathlib import Path
+
+pool = Path(sys.argv[1])
+entries = []
+for deb in sorted(pool.glob("*.deb")):
+    ctrl = subprocess.check_output(["dpkg-deb", "-f", str(deb)], text=True).strip()
+    data = deb.read_bytes()
+    meta = [
+        ctrl,
+        f"Filename: ./{deb.name}",
+        f"Size: {len(data)}",
+        f"MD5sum: {hashlib.md5(data).hexdigest()}",
+        f"SHA1: {hashlib.sha1(data).hexdigest()}",
+        f"SHA256: {hashlib.sha256(data).hexdigest()}",
+    ]
+    entries.append("\n".join(meta) + "\n")
+
+content = "\n".join(entries)
+(pool / "Packages").write_text(content, encoding="utf-8")
+with gzip.open(pool / "Packages.gz", "wt", encoding="utf-8") as gz:
+    gz.write(content)
+print(f"Pool hors-ligne généré : {len(entries)} paquets .deb ({sum(p.stat().st_size for p in pool.glob('*.deb')) // 1048576} Mo)")
+PYEOF

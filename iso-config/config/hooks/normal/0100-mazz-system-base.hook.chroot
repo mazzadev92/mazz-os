@@ -1,0 +1,90 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0100] Configuration socle MAZZ OS (locales, clavier, i386, Baloo, UFW, services) ==="
+
+# 1. Permissions exécutables sur les scripts embarqués
+chmod 755 /usr/share/calamares/helpers/calamares-sources-media || true
+chmod 755 /usr/share/calamares/helpers/calamares-bootloader-config || true
+chmod 755 /usr/share/calamares/helpers/calamares-sources-final || true
+chmod 755 /usr/local/sbin/mazz-calamares-postinstall || true
+
+# 2. Locales FR (défaut) + EN, fuseau Europe/Paris, clavier FR
+sed -i 's/^# *fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen
+sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+locale-gen
+update-locale LANG=fr_FR.UTF-8
+
+ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime
+echo "Europe/Paris" > /etc/timezone
+
+cat > /etc/default/keyboard <<'EOF'
+XKBMODEL="pc105"
+XKBLAYOUT="fr"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
+
+# 3. Hostname par défaut verrouillé : mazz
+echo "mazz" > /etc/hostname
+
+# 4. Identité système neutre M1 CORE (compatibilité Debian préservée via ID_LIKE=debian + /etc/debian_version)
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="MAZZ OS 0.1 (Trixie)"
+NAME="MAZZ OS"
+VERSION_ID="0.1"
+VERSION="0.1 (Trixie)"
+VERSION_CODENAME=trixie
+ID=mazz
+ID_LIKE=debian
+HOME_URL="https://mazz-aengenium.mazz.workers.dev"
+SUPPORT_URL="https://github.com/mazzadev92/mazz-os"
+BUG_REPORT_URL="https://github.com/mazzadev92/mazz-os/issues"
+EOF
+
+# 5. Multiarch i386 activé dès M1 (Avenant 1)
+dpkg --add-architecture i386
+
+# 6. Désactivation stricte du démon Baloo (dolphin impose le paquet baloo6, mais 0 indexation en arrière-plan)
+mkdir -p /etc/systemd/user
+ln -sf /dev/null /etc/systemd/user/kde-baloo.service
+
+# 7. Pare-feu UFW configuré et activé par défaut (règle 5 AGENTS.md)
+ufw default deny incoming || true
+ufw default allow outgoing || true
+ufw --force enable || true
+
+# 8. Activation des services essentiels
+systemctl enable NetworkManager.service || true
+systemctl enable sddm.service || true
+systemctl enable earlyoom.service || true
+systemctl enable ufw.service || true
+systemctl enable systemd-timesyncd.service || true
+
+# 9. Nettoyage icône Debian dans Calamares desktop
+if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
+  sed -i 's/Install Debian/Installer MAZZ OS/g' /usr/share/applications/calamares-install-debian.desktop
+  sed -i 's/Debian/MAZZ OS/g' /usr/share/applications/calamares-install-debian.desktop
+fi
+
+# 10. Configuration SDDM Live (détection dynamique de la session Plasma X11 réelle)
+LIVE_SESSION="plasma"
+for cand in /usr/share/xsessions/plasmax11.desktop /usr/share/xsessions/plasma*.desktop /usr/share/wayland-sessions/plasma*.desktop; do
+  if [ -f "$cand" ]; then
+    LIVE_SESSION=$(basename "$cand" .desktop)
+    break
+  fi
+done
+echo " * Session SDDM Live détectée : ${LIVE_SESSION}"
+
+mkdir -p /etc/sddm.conf.d
+cat > /etc/sddm.conf.d/10-mazz-live-autologin.conf <<EOF
+[Autologin]
+User=mazz
+Session=${LIVE_SESSION}
+
+[General]
+DisplayServer=x11
+Numlock=on
+EOF

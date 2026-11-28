@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== MAZZ OS — Post-installation Calamares ==="
+
+# 1. Nettoyage de l'environnement Live (icône installeur, pin build-only, pool GRUB temporaire)
+rm -f /etc/apt/preferences.d/99-mazz-iso-build-only.pref
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+rm -rf /var/cache/mazz-local-repo
+rm -f /etc/sddm.conf.d/10-mazz-live-autologin.conf
+
+# Supprime le compte live 'mazz' uniquement si un autre utilisateur a été créé
+if id -u mazz >/dev/null 2>&1; then
+  OTHER_USERS=$(awk -F: '$3 >= 1000 && $3 < 65000 && $1 != "mazz" {print $1}' /etc/passwd)
+  if [ -n "$OTHER_USERS" ]; then
+    userdel -r mazz 2>/dev/null || true
+  fi
+fi
+
+# 2. Multiarch i386 garanti sur le système installé (Avenant 1)
+dpkg --add-architecture i386 || true
+
+# 3. Sécurité réseau UFW active par défaut
+if command -v ufw >/dev/null 2>&1; then
+  ufw --force default deny incoming || true
+  ufw --force default allow outgoing || true
+  ufw --force enable || true
+  systemctl enable ufw.service || true
+fi
+
+# 4. Configuration Snapper + grub-btrfs si la racine est en Btrfs
+ROOT_FSTYPE=$(findmnt -n -o FSTYPE / 2>/dev/null || echo "")
+if [ "$ROOT_FSTYPE" = "btrfs" ] && command -v snapper >/dev/null 2>&1; then
+  echo " * Racine Btrfs détectée : initialisation Snapper + grub-btrfs..."
+  if [ ! -f /etc/snapper/configs/root ]; then
+    snapper --no-dbus -c root create-config / || true
+    # Garantit l'accès normal au dossier .snapshots et évite le débordement
+    if [ -f /etc/snapper/configs/root ]; then
+      sed -i 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' /etc/snapper/configs/root
+      sed -i 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' /etc/snapper/configs/root
+      sed -i 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="10"/' /etc/snapper/configs/root
+    fi
+  fi
+  snapper --no-dbus -c root create --description "baseline-install" || true
+
+  if [ -f /lib/systemd/system/grub-btrfsd.service ] || [ -f /etc/systemd/system/grub-btrfsd.service ]; then
+    systemctl enable grub-btrfsd.service || true
+  fi
+fi
+
+# 5. Mise à jour GRUB finale (intègre les snapshots Btrfs et os-prober)
+if command -v update-grub >/dev/null 2>&1; then
+  update-grub || true
+fi
+
+echo "=== MAZZ OS — Post-installation terminée ==="

@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+CHROOT=$(mount | awk '/ on \/.*\/proc / && /calamares/ {sub(/\/proc$/, "", $3); print $3; exit}')
+if [ -z "${CHROOT:-}" ]; then
+  CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g" | head -n 1)
+fi
+
+if [ "${1:-}" = "-u" ]; then
+  rm -f "$CHROOT/etc/apt/sources.list.d/mazz-offline-install.list"
+  rm -f "$CHROOT/etc/apt/sources.list.d/debian-live-media.list"
+  exit 0
+fi
+
+rm -f "$CHROOT/etc/apt/sources.list.d/base.list"
+rm -f "$CHROOT/etc/apt/sources.list.d/debian.sources"
+rm -f "$CHROOT/etc/apt/sources.list.d/debian-backports.sources"
+rm -f "$CHROOT/etc/apt/sources.list"
+
+if [ -d "$CHROOT/var/cache/mazz-local-repo" ] && [ -f "$CHROOT/var/cache/mazz-local-repo/Packages.gz" ]; then
+  echo "deb [trusted=yes] file:/var/cache/mazz-local-repo ./" > "$CHROOT/etc/apt/sources.list.d/mazz-offline-install.list"
+  chroot "$CHROOT" apt-get update -o Dir::Etc::sourcelist=/dev/null
+fi
+
+exit 0

@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+
+CHROOT=$(mount | awk '/ on \/.*\/proc / && /calamares/ {sub(/\/proc$/, "", $3); print $3; exit}')
+if [ -z "${CHROOT:-}" ]; then
+  CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g" | head -n 1)
+fi
+
+# LUKS2 : permissions strictes initramfs et paquets cryptsetup hors-ligne
+if mount | grep -q " on ${CHROOT} " && [ "$(mount | grep " on ${CHROOT} " | awk '{print $1}' | cut -c -16)" = "/dev/mapper/luks" ]; then
+  mkdir -p "$CHROOT/etc/initramfs-tools/conf.d"
+  echo "UMASK=0077" > "$CHROOT/etc/initramfs-tools/conf.d/initramfs-permissions"
+  DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" apt-get -y --no-install-recommends install cryptsetup-initramfs cryptsetup keyutils
+fi
+
+echo "Running MAZZ OS bootloader-config (offline pool)..."
+
+if [ -d /sys/firmware/efi/efivars ] || [ -d /sys/firmware/efi ]; then
+  echo " * Mode UEFI detecte : installation de grub-efi-amd64..."
+  DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" apt-get -y --no-install-recommends install grub-efi-amd64
+else
+  echo " * Mode BIOS Legacy detecte : installation de grub-pc..."
+  DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" apt-get -y --no-install-recommends install grub-pc
+fi
+
+# Dual-boot : os-prober active par defaut (Avenant 1)
+mkdir -p "$CHROOT/etc/default/grub.d"
+cat > "$CHROOT/etc/default/grub.d/50-mazz-os.cfg" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR="MAZZ OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=false
+EOF
+
+if [ -f "$CHROOT/etc/default/grub" ]; then
+  sed -i 's/^#\?GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' "$CHROOT/etc/default/grub"
+fi
+
+chroot "$CHROOT" /usr/sbin/update-grub || true
