@@ -1,4 +1,4 @@
-/* MAZZ OS — GTK3 Theme recolored strictly to AGENTS.md official palette (inherits Breeze-Dark) */
+/* MAZZ OS — GTK3 Complete 6-State Theme (strict DESIGN_SYSTEM.md tokens, zero off-palette colors) */
 @import url("/usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css");
 
 @define-color theme_bg_color #090D0A;
@@ -23,57 +23,199 @@
 @define-color accent_bg_color #C9A57A;
 @define-color accent_fg_color #060907;
 
-window, .background {
+window, .background, dialog, popover, menu {
   background-color: #090D0A;
   color: #FDFCF6;
 }
 
-headerbar, .titlebar, menubar, toolbar {
+headerbar, .titlebar, menubar, toolbar, actionbar {
   background-color: #0D130F;
+  background-image: none;
   color: #FDFCF6;
   border-color: #1D2A22;
+  box-shadow: none;
 }
 
-entry, textview, treeview, list {
+menu, popover.background {
   background-color: #121714;
+  border: 1px solid #1D2A22;
+  border-radius: 8px;
+}
+
+menuitem:hover, modelbutton:hover {
+  background-color: #123C2C;
   color: #FDFCF6;
-  border-color: #1D2A22;
   border-radius: 4px;
 }
 
-entry:focus, button:focus {
-  border-color: #C9A57A;
-  box-shadow: 0 0 0 1px #C9A57A;
+/* Buttons — all 6 states */
+button {
+  background-color: #121714;
+  background-image: none;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 6px 12px;
 }
 
-button {
+button:hover {
+  background-color: #123C2C;
+  border-color: #94B89A;
+  color: #FDFCF6;
+}
+
+button:active {
+  background-color: #2F674A;
+  border-color: #C9A57A;
+  color: #FDFCF6;
+}
+
+button:checked {
+  background-color: #C9A57A;
+  border-color: #C9A57A;
+  color: #060907;
+}
+
+button:focus {
+  border-color: #C9A57A;
+  outline: 2px solid #C9A57A;
+  outline-offset: -1px;
+}
+
+button:disabled {
+  background-color: #0D130F;
+  border-color: #1D2A22;
+  color: #6B8F7A;
+}
+
+button.suggested-action {
+  background-color: #C9A57A;
+  border-color: #C9A57A;
+  color: #060907;
+}
+
+button.suggested-action:hover {
+  background-color: #D8CAB7;
+  border-color: #D8CAB7;
+  color: #060907;
+}
+
+button.destructive-action {
+  background-color: #A87D54;
+  border-color: #A87D54;
+  color: #060907;
+}
+
+/* Inputs, lists, tabs */
+entry, spinbutton, combobox, textview, treeview, list {
   background-color: #121714;
   color: #FDFCF6;
   border: 1px solid #1D2A22;
   border-radius: 4px;
 }
 
-button:hover {
-  border-color: #94B89A;
+entry:focus, spinbutton:focus, textview:focus {
+  border-color: #C9A57A;
+  box-shadow: 0 0 0 1px #C9A57A;
 }
 
-button.suggested-action {
-  background-color: #C9A57A;
+entry:disabled {
+  background-color: #0D130F;
+  color: #6B8F7A;
+}
+
+notebook > header {
+  background-color: #0D130F;
+  border-color: #1D2A22;
+}
+
+notebook > header tab {
+  background-color: #090D0A;
+  color: #D8CAB7;
+  border: 1px solid #1D2A22;
+  border-radius: 4px 4px 0 0;
+}
+
+notebook > header tab:hover {
+  background-color: #123C2C;
+  color: #FDFCF6;
+}
+
+notebook > header tab:checked {
+  background-color: #121714;
+  color: #C9A57A;
+  border-top: 2px solid #C9A57A;
+}
+
+/* Check, Radio, Switch */
+check, radio {
+  background-color: #090D0A;
+  border: 1px solid #6B8F7A;
   color: #060907;
+}
+
+check:checked, radio:checked {
+  background-color: #C9A57A;
+  border-color: #C9A57A;
+  color: #060907;
+}
+
+switch {
+  background-color: #1D2A22;
+  border: 1px solid #1D2A22;
+  border-radius: 12px;
+}
+
+switch:checked {
+  background-color: #C9A57A;
   border-color: #C9A57A;
 }
 
-button.destructive-action {
-  background-color: #A87D54;
-  color: #060907;
-  border-color: #A87D54;
+switch slider {
+  background-color: #FDFCF6;
+  border-radius: 50%;
+}
+
+/* Progressbar, Scale, Scrollbar, Tooltip */
+progressbar trough, scale trough {
+  background-color: #1D2A22;
+  border-radius: 2px;
+  min-height: 4px;
+}
+
+progressbar progress, scale highlight {
+  background-color: #C9A57A;
+  border-radius: 2px;
+}
+
+scale slider {
+  background-color: #FDFCF6;
+  border: 2px solid #C9A57A;
+  border-radius: 50%;
+}
+
+scrollbar slider {
+  background-color: #1D2A22;
+  border-radius: 4px;
+}
+
+scrollbar slider:hover {
+  background-color: #6B8F7A;
+}
+
+scrollbar slider:active {
+  background-color: #C9A57A;
+}
+
+tooltip.background {
+  background-color: #121714;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
 }
 
 selection, *:selected {
   background-color: #C9A57A;
   color: #060907;
-}
-
-progressbar progress, scale highlight {
-  background-color: #C9A57A;
 }

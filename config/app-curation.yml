@@ -1,0 +1,286 @@
+# MAZZ OS — Curation officielle du menu d'applications (Avenant 4, Section 4)
+# Chaque entrée connue est explicitement classée : visible (avec nom FR/EN sobre,
+# zéro trace KDE/Debian, icône MAZZ, catégorie stable) ou hidden (NoDisplay=true).
+# Appliqué automatiquement par le hook 0410-mazz-app-curation.hook.chroot.
+
+categories:
+  - id: MazzObserver
+    name_fr: "OBSERVER"
+    name_en: "OBSERVE"
+    icon: "mazz-cat-observer"
+    match: ["System", "Monitor", "Utility", "Settings"]
+  - id: MazzModeliser
+    name_fr: "MODÉLISER"
+    name_en: "MODEL"
+    icon: "mazz-cat-modeliser"
+    match: ["Science", "Engineering", "Graphics", "Office"]
+  - id: MazzPrototyper
+    name_fr: "PROTOTYPER"
+    name_en: "PROTOTYPE"
+    icon: "mazz-cat-prototyper"
+    match: ["Development", "Electronics", "IDE"]
+  - id: MazzEprouver
+    name_fr: "ÉPROUVER"
+    name_en: "VERIFY"
+    icon: "mazz-cat-eprouver"
+    match: ["Network", "Security", "AudioVideo"]
+
+visible:
+  mazz-install.desktop:
+    name_fr: "Installer MAZZ OS"
+    name_en: "Install MAZZ OS"
+    comment_fr: "Installer MAZZ OS sur le disque (Btrfs, Snapper, LUKS2)"
+    comment_en: "Install MAZZ OS to disk (Btrfs, Snapper, LUKS2)"
+    icon: "mazz-os"
+    categories: "System;"
+
+  org.kde.dolphin.desktop:
+    name_fr: "Fichiers"
+    name_en: "Files"
+    generic_fr: "Gestionnaire de fichiers"
+    generic_en: "File Manager"
+    comment_fr: "Parcourir les fichiers locaux, USB et réseau"
+    comment_en: "Browse local, USB and network files"
+    icon: "system-file-manager"
+    categories: "System;FileManager;"
+
+  org.kde.konsole.desktop:
+    name_fr: "Terminal"
+    name_en: "Terminal"
+    generic_fr: "Terminal"
+    generic_en: "Terminal"
+    comment_fr: "Console Zsh haute précision MAZZ OS"
+    comment_en: "MAZZ OS high-precision Zsh terminal"
+    icon: "utilities-terminal"
+    categories: "System;TerminalEmulator;"
+
+  firefox-esr.desktop:
+    name_fr: "Navigateur Web"
+    name_en: "Web Browser"
+    generic_fr: "Navigateur Web"
+    generic_en: "Web Browser"
+    comment_fr: "Naviguer sur le Web en toute souveraineté"
+    comment_en: "Browse the Web privately"
+    icon: "web-browser"
+    categories: "Network;WebBrowser;"
+
+  org.kde.discover.desktop:
+    name_fr: "Logiciels"
+    name_en: "Software"
+    generic_fr: "Boutique de logiciels"
+    generic_en: "Software Center"
+    comment_fr: "Installer des applications et mises à jour"
+    comment_en: "Install applications and updates"
+    icon: "system-software-install"
+    categories: "System;"
+
+  systemsettings.desktop:
+    name_fr: "Paramètres"
+    name_en: "Settings"
+    generic_fr: "Paramètres système"
+    generic_en: "System Settings"
+    comment_fr: "Configurer l'affichage, le réseau, la sécurité et le bureau"
+    comment_en: "Configure display, network, security and desktop"
+    icon: "preferences-system"
+    categories: "Settings;"
+
+  org.kde.kate.desktop:
+    name_fr: "Éditeur de texte"
+    name_en: "Text Editor"
+    generic_fr: "Éditeur de texte avancé"
+    generic_en: "Advanced Text Editor"
+    comment_fr: "Éditer du code et des documents techniques"
+    comment_en: "Edit code and technical documents"
+    icon: "accessories-text-editor"
+    categories: "Development;TextEditor;Utility;"
+
+  org.kde.okular.desktop:
+    name_fr: "Visionneuse PDF"
+    name_en: "PDF Viewer"
+    generic_fr: "Visionneuse de documents"
+    generic_en: "Document Viewer"
+    comment_fr: "Lire et annoter des fichiers PDF et techniques"
+    comment_en: "Read and annotate PDF and technical documents"
+    icon: "mazz-okular"
+    categories: "Office;Viewer;"
+
+  org.kde.gwenview.desktop:
+    name_fr: "Images"
+    name_en: "Images"
+    generic_fr: "Visionneuse d'images"
+    generic_en: "Image Viewer"
+    comment_fr: "Afficher et inspecter vos images"
+    comment_en: "View and inspect images"
+    icon: "mazz-gwenview"
+    categories: "Graphics;Viewer;"
+
+  org.kde.spectacle.desktop:
+    name_fr: "Capture d'écran"
+    name_en: "Screenshot"
+    generic_fr: "Outil de capture"
+    generic_en: "Screenshot Utility"
+    comment_fr: "Capturer l'écran, une fenêtre ou une zone"
+    comment_en: "Capture screen, window or region"
+    icon: "mazz-spectacle"
+    categories: "Utility;Graphics;"
+
+  org.kde.ark.desktop:
+    name_fr: "Archives"
+    name_en: "Archives"
+    generic_fr: "Gestionnaire d'archives"
+    generic_en: "Archive Manager"
+    comment_fr: "Créer et extraire des archives zip, tar et 7z"
+    comment_en: "Create and extract zip, tar and 7z archives"
+    icon: "mazz-ark"
+    categories: "Utility;Archiving;"
+
+  org.kde.kcalc.desktop:
+    name_fr: "Calculatrice"
+    name_en: "Calculator"
+    generic_fr: "Calculatrice scientifique"
+    generic_en: "Scientific Calculator"
+    comment_fr: "Calculs scientifiques, statistiques et hexadécimaux"
+    comment_en: "Scientific, statistical and hexadecimal calculations"
+    icon: "accessories-calculator"
+    categories: "Utility;Science;"
+
+  org.kde.plasma-systemmonitor.desktop:
+    name_fr: "Moniteur système"
+    name_en: "System Monitor"
+    generic_fr: "Surveillance matérielle"
+    generic_en: "Hardware Monitor"
+    comment_fr: "Observer CPU, mémoire, disques et processus réels"
+    comment_en: "Monitor real CPU, memory, disks and processes"
+    icon: "utilities-system-monitor"
+    categories: "System;Monitor;"
+
+  org.kde.kinfocenter.desktop:
+    name_fr: "À propos du système"
+    name_en: "About System"
+    generic_fr: "Informations matérielles"
+    generic_en: "System Information"
+    comment_fr: "Consulter la configuration matérielle et les mentions légales"
+    comment_en: "View hardware details and legal notices"
+    icon: "mazz-info"
+    categories: "System;"
+
+  mazz-welcome.desktop:
+    name_fr: "Bienvenue sur MAZZ OS"
+    name_en: "Welcome to MAZZ OS"
+    comment_fr: "Guide de démarrage rapide et mentions légales"
+    comment_en: "Quick start guide and legal notices"
+    icon: "mazz-os"
+    categories: "System;"
+
+  mazz-reduced-motion.desktop:
+    name_fr: "Mouvement réduit"
+    name_en: "Reduced Motion"
+    comment_fr: "Activer ou désactiver les animations du bureau"
+    comment_en: "Toggle desktop animations"
+    icon: "mazz-reduced-motion"
+    categories: "Settings;"
+
+  gdebi.desktop:
+    name_fr: "Installeur de paquets"
+    name_en: "Package Installer"
+    comment_fr: "Installer un paquet logiciel local (.deb)"
+    comment_en: "Install a local software package (.deb)"
+    icon: "system-software-install"
+    categories: "System;"
+
+  vlc.desktop:
+    name_fr: "Lecteur multimédia"
+    name_en: "Media Player"
+    comment_fr: "Lire des vidéos et flux audio"
+    comment_en: "Play videos and audio streams"
+    icon: "mazz-media"
+    categories: "AudioVideo;Player;"
+
+  org.kde.skanlite.desktop:
+    name_fr: "Numérisation"
+    name_en: "Scanner"
+    comment_fr: "Numériser des documents depuis un scanner"
+    comment_en: "Scan documents from a scanner"
+    icon: "scanner"
+    categories: "Graphics;Scanning;"
+
+# Entrées techniques, debug, doublons et outils non pertinents masqués du menu principal
+# (toujours accessibles en CLI ou via recherche directe si installés volontairement)
+hidden:
+  - "calamares.desktop"
+  - "calamares-install-debian.desktop"
+  - "org.kde.plasma-welcome.desktop"
+  - "org.kde.kmenuedit.desktop"
+  - "org.kde.kwalletmanager5.desktop"
+  - "org.kde.kwalletmanager.desktop"
+  - "org.kde.klipper.desktop"
+  - "org.kde.kfind.desktop"
+  - "org.kde.khelpcenter.desktop"
+  - "org.kde.kwrite.desktop"
+  - "org.kde.discover.urlhandler.desktop"
+  - "org.kde.discover.snap.urlhandler.desktop"
+  - "org.kde.discover.flatpak.desktop"
+  - "org.kde.discover.apt.urlhandler.desktop"
+  - "org.kde.mobile.plasmasettings.desktop"
+  - "org.kde.systemsettings.desktop"
+  - "kvantummanager.desktop"
+  - "system-config-printer.desktop"
+  - "vim.desktop"
+  - "nvim.desktop"
+  - "btop.desktop"
+  - "htop.desktop"
+  - "nano.desktop"
+  - "display-im6.q16.desktop"
+  - "display-im6.desktop"
+  - "display-im7.q16.desktop"
+  - "avahi-discover.desktop"
+  - "bssh.desktop"
+  - "bvnc.desktop"
+  - "qv4l2.desktop"
+  - "qvidcap.desktop"
+  - "assistant-qt6.desktop"
+  - "designer-qt6.desktop"
+  - "linguist-qt6.desktop"
+  - "qdbusviewer-qt6.desktop"
+  - "org.kde.drkonqi.desktop"
+  - "org.kde.kiod6.desktop"
+  - "org.kde.kded6.desktop"
+  - "org.kde.knewstuff-dialog6.desktop"
+  - "org.kde.plasma.emojier.desktop"
+  - "org.kde.kfontview.desktop"
+  - "org.kde.kinfocenter-xwayland.desktop"
+  - "xterm.desktop"
+  - "uxterm.desktop"
+  - "debian-uxterm.desktop"
+  - "debian-xterm.desktop"
+  - "nm-connection-editor.desktop"
+  - "blueman-manager.desktop"
+  - "org.freedesktop.IBus.Setup.desktop"
+  - "im-config.desktop"
+  - "kcm_*.desktop"
+  - "okularApplication_*.desktop"
+  - "org.kde.kwin.killer.desktop"
+  - "org.kde.polkit-kde-authentication-agent-1.desktop"
+  - "org.kde.xwaylandvideobridge.desktop"
+  - "org.kde.kaccess.desktop"
+  - "org.kde.kcolorschemeeditor.desktop"
+  - "org.kde.keditfiletype.desktop"
+  - "org.kde.plasma-fallback-session-save.desktop"
+  - "org.kde.plasmawindowed.desktop"
+  - "org.kde.knetattach.desktop"
+  - "org.kde.krdc.desktop"
+  - "org.kde.krfb.desktop"
+  - "org.kde.kscreenlocker.desktop"
+  - "org.kde.ktelnetservice6.desktop"
+  - "org.kde.kuserfeedback-console.desktop"
+  - "org.kde.plasma.browser_integration.host.desktop"
+  - "org.kde.xdg-desktop-portal-kde.desktop"
+  - "cups.desktop"
+  - "gdebi-kde.desktop"
+  - "python3*.desktop"
+  - "openjdk*.desktop"
+  - "qt*.desktop"
+  - "gtk3-*.desktop"
+  - "gtk4-*.desktop"
+  - "org.kde.kirigami2.gallery.desktop"
+  - "org.kde.kirigamigallery.desktop"

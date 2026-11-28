@@ -1,0 +1,48 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+
+  <Menu>
+    <Name>MazzObserver</Name>
+    <Directory>mazz-observer.directory</Directory>
+    <Include>
+      <And>
+        <Category>System</Category>
+        <Not><Category>Settings</Category></Not>
+      </And>
+      <Category>Monitor</Category>
+    </Include>
+  </Menu>
+
+  <Menu>
+    <Name>MazzModeliser</Name>
+    <Directory>mazz-modeliser.directory</Directory>
+    <Include>
+      <Category>Science</Category>
+      <Category>Engineering</Category>
+      <Category>Graphics</Category>
+      <Category>Office</Category>
+    </Include>
+  </Menu>
+
+  <Menu>
+    <Name>MazzPrototyper</Name>
+    <Directory>mazz-prototyper.directory</Directory>
+    <Include>
+      <Category>Development</Category>
+      <Category>Electronics</Category>
+      <Category>TextEditor</Category>
+    </Include>
+  </Menu>
+
+  <Menu>
+    <Name>MazzEprouver</Name>
+    <Directory>mazz-eprouver.directory</Directory>
+    <Include>
+      <Category>Network</Category>
+      <Category>AudioVideo</Category>
+      <Category>Utility</Category>
+    </Include>
+  </Menu>
+</Menu>

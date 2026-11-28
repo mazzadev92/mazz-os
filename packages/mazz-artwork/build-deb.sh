@@ -13,6 +13,9 @@ python3 "${ROOT_DIR}/assets-pipeline/generate_artwork.py" \
   --out "$STAGE" \
   --bootloaders-out "${ROOT_DIR}/iso-config/config/bootloaders"
 
+python3 "${ROOT_DIR}/assets-pipeline/generate_plasma_and_cursors.py" \
+  --out "$STAGE"
+
 cat > "$STAGE/DEBIAN/control" <<EOF
 Package: mazz-artwork
 Version: ${PKG_VER}
@@ -21,11 +24,13 @@ Priority: optional
 Architecture: all
 Maintainer: MAZZ AENGENIUM <dev@aengenium.local>
 Depends: plymouth, plymouth-themes, fonts-jetbrains-mono
-Recommends: papirus-icon-theme, bibata-cursor-theme
-Description: MAZZ OS official visual & audio identity (Living Engineering)
- Contains GRUB2 theme, 72-frame Bioforge Leaf Plymouth germination theme,
- SDDM Qt6 theme, KSplash, 16:10 and 16:9 wallpapers, OFL-1.1 fonts,
- recolored icons, Calamares branding slideshow, and Freedesktop .ogg sounds.
+Recommends: papirus-icon-theme
+Description: MAZZ OS bespoke visual & audio identity (Living Engineering)
+ Contains GRUB2 theme, 72-frame 3D Bioforge Leaf Plymouth theme (boot & shutdown),
+ SDDM Qt6 theme, unified org.mazz.os.desktop Look-and-Feel (KSplash, LockScreen,
+ Logout, OSD), MazzObsidian Plasma SVG theme, Aurorae window decoration,
+ bespoke icon & Xcursor themes, MAZZ Launcher plasmoid, Calamares branding,
+ OFL-1.1 fonts, and procedural Freedesktop .ogg sound theme.
 EOF
 
 cat > "$STAGE/DEBIAN/postinst" <<'EOF'
@@ -44,11 +49,14 @@ exit 0
 EOF
 chmod 755 "$STAGE/DEBIAN/postinst"
 
-# Generate GRUB .pf2 font if grub-mkfont and JetBrains Mono exist
+# Generate GRUB .pf2 font if grub-mkfont and JetBrains Mono exist (installed + live bootloader)
 if command -v grub-mkfont >/dev/null 2>&1; then
   JBM=$(find /usr/share/fonts -name 'JetBrainsMono-Regular.ttf' 2>/dev/null | head -n 1 || true)
   if [ -n "$JBM" ]; then
     grub-mkfont -s 16 -o "$STAGE/boot/grub/themes/mazz/jetbrains-mono-16.pf2" "$JBM" || true
+    mkdir -p "${ROOT_DIR}/iso-config/config/bootloaders/grub-pc/live-theme"
+    cp -f "$STAGE/boot/grub/themes/mazz/jetbrains-mono-16.pf2" \
+      "${ROOT_DIR}/iso-config/config/bootloaders/grub-pc/live-theme/jetbrains-mono-16.pf2" || true
   fi
 fi
 

@@ -14,9 +14,8 @@ flatpak
 flatpak-xdg-utils
 unattended-upgrades
 
-# Paramètres système complets, pare-feu KDE, bienvenue, moniteur système, KWallet PAM
+# Paramètres système complets, pare-feu, moniteur système, KWallet PAM
 plasma-firewall
-plasma-welcome
 plasma-systemmonitor
 kinfocenter
 kde-config-sddm
@@ -26,9 +25,9 @@ xdg-desktop-portal-gtk
 qt-style-kvantum
 qt-style-kvantum-themes
 papirus-icon-theme
-bibata-cursor-theme
 kwalletmanager
 libpam-kwallet5
+python3-yaml
 
 # Imprimantes, scanners, Bluetooth, VPN
 print-manager

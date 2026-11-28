@@ -1,0 +1,3 @@
+#!/bin/sh
+set -e
+exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" QT_STYLE_OVERRIDE=kvantum /usr/bin/calamares "$@"

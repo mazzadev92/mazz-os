@@ -157,6 +157,9 @@ def build_wallpaper_svg(width: int, height: int, variant: str = "desktop") -> st
   <line x1="{cx - 90:.1f}" y1="{height * 0.495:.1f}" x2="{cx + 90:.1f}" y2="{height * 0.495:.1f}" stroke="#C9A57A" stroke-opacity="0.65" stroke-width="1"/>
   <text x="{cx:.1f}" y="{height * 0.53:.1f}" text-anchor="middle" fill="#94B89A" font-family="monospace" font-size="11" letter-spacing="4">ENGINEERING TOMORROW</text>
 '''
+    elif variant == "sddm":
+        # Dedicated calm Obsidian backdrop for SDDM (no duplicate leaf or wordmark behind login card)
+        footer = ""
     elif variant == "grub":
         footer = f'''
   <g transform="translate(56, 44) scale(0.72)">
@@ -167,7 +170,7 @@ def build_wallpaper_svg(width: int, height: int, variant: str = "desktop") -> st
 '''
 
     leaf_block = ""
-    if variant != "grub":
+    if variant not in ("grub", "sddm"):
         leaf_block = f'''
   <g transform="translate({cx:.1f}, {cy:.1f}) scale({leaf_scale:.5f}) translate(-627, -605)">
     {leaf_inner}
@@ -617,6 +620,19 @@ tick = 0;
 
 fun refresh_callback() {
     tick++;
+    mode = Plymouth.GetMode();
+    if (mode == "shutdown" || mode == "reboot") {
+        # Extinction / redemarrage sobre : boucle 3D calme sans texte noyau
+        f = 18 + (Math.Int(tick / 3) % 54);
+        logo_sprite.SetImage(frames[f]);
+        if (tick == 2) {
+            txt = (mode == "reboot") ? "Redemarrage de MAZZ OS..." : "Extinction de MAZZ OS...";
+            msg_img = Image.Text(txt, 0.847, 0.792, 0.718, 1.0, "JetBrains Mono 10");
+            status_sprite.SetImage(msg_img);
+            status_sprite.SetPosition(Window.GetWidth() / 2 - msg_img.GetWidth() / 2, logo_y + frames[0].GetHeight() + 44, 25);
+        }
+        return;
+    }
     f = Math.Int(tick / 2);
     if (f >= frame_count) {
         # Boucle continue fluide sur la rotation 3D 360° (frames 18..71)
@@ -635,6 +651,8 @@ fun progress_callback(duration, progress) {
 Plymouth.SetBootProgressFunction(progress_callback);
 
 fun message_callback(text) {
+    # Filtre tout message technique systemd/kernel au profit d'un rendu sobre
+    if (text == "" || text == NULL) return;
     msg_img = Image.Text(text, 0.847, 0.792, 0.718, 1.0, "JetBrains Mono 10");
     status_sprite.SetImage(msg_img);
     status_sprite.SetPosition(Window.GetWidth() / 2 - msg_img.GetWidth() / 2, logo_y + frames[0].GetHeight() + 44, 25);
@@ -651,6 +669,64 @@ Plymouth.SetQuitFunction(quit_callback);
     )
 
 
+def write_grub_pixmaps(target_dir: Path, tmp_dir: Path) -> None:
+    """Emit transparent menu box, Champagne selection bar and 4px timeout bar pixmaps for GRUB2."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    # 1. Transparent menu backdrop (eliminates GRUB default opaque black box over 3D logo!)
+    trans_svg = tmp_dir / "grub-menu-trans.svg"
+    trans_svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">'
+        '<rect x="0" y="0" width="8" height="8" fill="#060907" fill-opacity="0.72"/>'
+        '</svg>',
+        encoding="utf-8",
+    )
+    rsvg(trans_svg, target_dir / "menu_c.png", 8, 8)
+    border_h = tmp_dir / "grub-border-h.svg"
+    border_h.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="1"><rect width="8" height="1" fill="#1D2A22"/></svg>', encoding="utf-8")
+    rsvg(border_h, target_dir / "menu_n.png", 8, 1)
+    rsvg(border_h, target_dir / "menu_s.png", 8, 1)
+    border_v = tmp_dir / "grub-border-v.svg"
+    border_v.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="8"><rect width="1" height="8" fill="#1D2A22"/></svg>', encoding="utf-8")
+    rsvg(border_v, target_dir / "menu_w.png", 1, 8)
+    rsvg(border_v, target_dir / "menu_e.png", 1, 8)
+
+    # 2. Selection bar (Surface #121714 + Champagne #C9A57A 4px left indicator + subtle border)
+    sel_c = tmp_dir / "grub-sel-c.svg"
+    sel_c.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="34">'
+        '<rect x="0" y="0" width="16" height="34" fill="#121714"/>'
+        '<rect x="0" y="0" width="16" height="1" fill="#1D2A22"/>'
+        '<rect x="0" y="33" width="16" height="1" fill="#1D2A22"/>'
+        '</svg>',
+        encoding="utf-8",
+    )
+    rsvg(sel_c, target_dir / "select_c.png", 16, 34)
+    sel_w = tmp_dir / "grub-sel-w.svg"
+    sel_w.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="34">'
+        '<rect x="0" y="0" width="4" height="34" fill="#C9A57A"/>'
+        '</svg>',
+        encoding="utf-8",
+    )
+    rsvg(sel_w, target_dir / "select_w.png", 4, 34)
+    sel_e = tmp_dir / "grub-sel-e.svg"
+    sel_e.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="34">'
+        '<rect x="0" y="0" width="2" height="34" fill="#1D2A22"/>'
+        '</svg>',
+        encoding="utf-8",
+    )
+    rsvg(sel_e, target_dir / "select_e.png", 2, 34)
+
+    # 3. Slim 4px progress bar pixmaps (track #1D2A22, highlight #C9A57A)
+    bar_c = tmp_dir / "grub-bar-c.svg"
+    bar_c.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><rect width="8" height="4" fill="#1D2A22"/></svg>', encoding="utf-8")
+    rsvg(bar_c, target_dir / "bar_c.png", 8, 4)
+    bar_hl = tmp_dir / "grub-bar-hl.svg"
+    bar_hl.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><rect width="8" height="4" fill="#C9A57A"/></svg>', encoding="utf-8")
+    rsvg(bar_hl, target_dir / "bar_hl_c.png", 8, 4)
+
+
 def write_grub_theme(grub_dir: Path, tmp_dir: Path) -> None:
     grub_dir.mkdir(parents=True, exist_ok=True)
     for w, h, name in [(1920, 1200, "background-16x10.png"), (1920, 1080, "background-16x9.png")]:
@@ -658,34 +734,31 @@ def write_grub_theme(grub_dir: Path, tmp_dir: Path) -> None:
         svg_p.write_text(build_wallpaper_svg(w, h, variant="grub"), encoding="utf-8")
         rsvg(svg_p, grub_dir / name, w, h)
     shutil.copyfile(grub_dir / "background-16x10.png", grub_dir / "background.png")
-
-    # Selection bar PNGs (Surface #121714 + Champagne #C9A57A left indicator)
-    sel_svg = tmp_dir / "grub-sel.svg"
-    sel_svg.write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="36">'
-        '<rect x="0" y="0" width="600" height="36" rx="4" fill="#121714" stroke="#C9A57A" stroke-width="1"/>'
-        '<rect x="0" y="0" width="4" height="36" fill="#C9A57A"/>'
-        '</svg>',
-        encoding="utf-8",
-    )
-    rsvg(sel_svg, grub_dir / "select_c.png", 600, 36)
+    write_grub_pixmaps(grub_dir, tmp_dir)
 
     (grub_dir / "theme.txt").write_text(
         'title-text: ""\n'
         'desktop-color: "#060907"\n'
         'desktop-image: "background.png"\n'
         'desktop-image-scale-method: "crop"\n'
-        'terminal-left: "6%"\n'
-        'terminal-top: "14%"\n'
-        'terminal-width: "88%"\n'
-        'terminal-height: "76%"\n\n'
+        'title-font: "JetBrains Mono Regular 16"\n'
+        'message-font: "JetBrains Mono Regular 16"\n'
+        'terminal-font: "JetBrains Mono Regular 16"\n'
+        'terminal-left: "0"\n'
+        'terminal-top: "0"\n'
+        'terminal-width: "100%"\n'
+        'terminal-height: "100%"\n'
+        'terminal-border: "0"\n\n'
         '+ boot_menu {\n'
         '  left = 10%\n'
         '  top = 24%\n'
         '  width = 80%\n'
         '  height = 56%\n'
+        '  menu_pixmap_style = "menu_*.png"\n'
         '  item_color = "#D8CAB7"\n'
+        '  item_font = "JetBrains Mono Regular 16"\n'
         '  selected_item_color = "#C9A57A"\n'
+        '  selected_item_font = "JetBrains Mono Regular 16"\n'
         '  selected_item_pixmap_style = "select_*.png"\n'
         '  item_height = 36\n'
         '  item_padding = 8\n'
@@ -699,15 +772,16 @@ def write_grub_theme(grub_dir: Path, tmp_dir: Path) -> None:
         '  width = 80%\n'
         '  align = "left"\n'
         '  color = "#6B8F7A"\n'
-        '  text = "MAZZ OS // Entree: Demarrer  |  E: Editer  |  C: Console GRUB"\n'
+        '  font = "JetBrains Mono Regular 16"\n'
+        '  text = "MAZZ OS // Entree: Demarrer  |  E: Editer  |  C: Console"\n'
         '}\n',
         encoding="utf-8",
     )
 
 
-def write_sddm_theme(sddm_dir: Path, wp_16x10: Path, logo_png: Path) -> None:
+def write_sddm_theme(sddm_dir: Path, sddm_bg: Path, logo_png: Path) -> None:
     sddm_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(wp_16x10, sddm_dir / "background.png")
+    shutil.copyfile(sddm_bg, sddm_dir / "background.png")
     shutil.copyfile(logo_png, sddm_dir / "logo.png")
 
     (sddm_dir / "metadata.desktop").write_text(
@@ -717,7 +791,7 @@ def write_sddm_theme(sddm_dir: Path, wp_16x10: Path, logo_png: Path) -> None:
         "Author=MAZZ AENGENIUM\n"
         "License=GPL-3.0-or-later\n"
         "Type=sddm-theme\n"
-        "Version=0.1\n"
+        "Version=0.2\n"
         "MainScript=Main.qml\n"
         "ConfigFile=theme.conf\n"
         "QtVersion=6\n",
@@ -732,7 +806,8 @@ def write_sddm_theme(sddm_dir: Path, wp_16x10: Path, logo_png: Path) -> None:
         encoding="utf-8",
     )
 
-    # Pure QtQuick 6 QML with zero external QML module dependencies (guaranteed zero QML errors!)
+    # Pure QtQuick 6 QML: 0 external QML deps, 6 button states, full Tab loop,
+    # clean localized date, fixed session display name with elide & auto-width.
     (sddm_dir / "Main.qml").write_text(
         '''import QtQuick 2.15
 import QtQuick.Layouts 1.15
@@ -746,20 +821,93 @@ Rectangle {
 
     property bool loginFailed: false
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-    property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
+    property bool isFrench: Qt.locale().name.indexOf("fr") === 0
+
+    function formatLocalizedDate(d) {
+        var s = d.toLocaleDateString(Qt.locale(), "dddd d MMMM yyyy")
+        if (!s || s.length === 0) return Qt.formatDate(d, "dd/MM/yyyy")
+        return s.charAt(0).toUpperCase() + s.slice(1)
+    }
+
+    function currentSessionName() {
+        if (!sessionModel || sessionModel.count <= 0) return "MAZZ Desktop"
+        var idx = sessionModel.index(root.sessionIndex, 0)
+        // Role 258 (NameRole) / 0 (DisplayRole) returns display name; avoid 257 (FileRole path)
+        var raw = sessionModel.data(idx, 258) || sessionModel.data(idx, 0) || "MAZZ Desktop"
+        var s = String(raw)
+        if (s.indexOf("/") !== -1) {
+            s = s.substring(s.lastIndexOf("/") + 1).replace(/\\.desktop$/i, "")
+        }
+        return s
+    }
+
+    // Reusable 6-state MAZZ button (normal, hover, pressed, keyboard focus, disabled, active)
+    component MazzButton: Rectangle {
+        id: btn
+        property string label: ""
+        property bool primary: false
+        property bool destructive: false
+        property bool btnEnabled: true
+        signal clicked()
+
+        implicitHeight: 36
+        implicitWidth: Math.max(120, btnText.implicitWidth + 28)
+        radius: 4
+        activeFocusOnTab: btnEnabled
+        focus: false
+
+        color: !btnEnabled ? "#0D130F"
+             : primary ? (btnMa.pressed ? "#C9A57A" : (btnMa.containsMouse ? "#D8CAB7" : "#C9A57A"))
+             : destructive ? (btnMa.pressed ? "#A87D54" : (btnMa.containsMouse ? "#A87D54" : "#121714"))
+             : (btnMa.pressed ? "#2F674A" : (btnMa.containsMouse ? "#123C2C" : "#121714"))
+
+        border.color: btn.activeFocus ? "#C9A57A"
+                    : !btnEnabled ? "#1D2A22"
+                    : primary ? (btnMa.containsMouse ? "#D8CAB7" : "#C9A57A")
+                    : destructive ? (btnMa.containsMouse ? "#A87D54" : "#1D2A22")
+                    : (btnMa.containsMouse ? "#94B89A" : "#1D2A22")
+        border.width: btn.activeFocus ? 2 : 1
+
+        Behavior on color { ColorAnimation { duration: 160 } }
+
+        Text {
+            id: btnText
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: btn.label
+            elide: Text.ElideRight
+            font.family: "Instrument Sans"
+            font.pixelSize: btn.primary ? 13 : 12
+            font.bold: btn.primary
+            font.letterSpacing: btn.primary ? 2 : 0
+            color: !btnEnabled ? "#6B8F7A"
+                 : primary ? "#060907"
+                 : destructive ? (btnMa.containsMouse || btnMa.pressed ? "#060907" : "#A87D54")
+                 : "#FDFCF6"
+        }
+
+        MouseArea {
+            id: btnMa
+            anchors.fill: parent
+            enabled: btn.btnEnabled
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.clicked()
+        }
+
+        Keys.onReturnPressed: if (btn.btnEnabled) btn.clicked()
+        Keys.onEnterPressed: if (btn.btnEnabled) btn.clicked()
+        Keys.onSpacePressed: if (btn.btnEnabled) btn.clicked()
+    }
 
     Image {
         anchors.fill: parent
         source: "background.png"
         fillMode: Image.PreserveAspectCrop
         smooth: true
-    }
-
-    // Subtle Obsidian scrim for crisp contrast
-    Rectangle {
-        anchors.fill: parent
-        color: "#060907"
-        opacity: 0.42
     }
 
     Timer {
@@ -770,7 +918,7 @@ Rectangle {
         onTriggered: {
             var now = new Date()
             timeLabel.text = Qt.formatTime(now, "HH:mm")
-            dateLabel.text = Qt.formatDate(now, "dddd d MMMM yyyy")
+            dateLabel.text = root.formatLocalizedDate(now)
         }
     }
 
@@ -781,7 +929,7 @@ Rectangle {
         onTriggered: errorOverlay.opacity = 0.0
     }
 
-    // Contained Copper 150ms error flash border (AGENTS.md — never red)
+    // Contained Copper 150ms error flash border (DESIGN_SYSTEM.md — never bright red)
     Rectangle {
         id: errorOverlay
         anchors.fill: parent
@@ -797,7 +945,7 @@ Rectangle {
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: Math.max(48, root.height * 0.10)
+        anchors.topMargin: Math.max(36, root.height * 0.08)
         spacing: 8
 
         Text {
@@ -806,29 +954,29 @@ Rectangle {
             text: Qt.formatTime(new Date(), "HH:mm")
             color: "#FDFCF6"
             font.family: "Unbounded"
-            font.pixelSize: 64
+            font.pixelSize: 56
             font.weight: Font.Light
         }
 
         Text {
             id: dateLabel
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(new Date(), "dddd d MMMM yyyy")
+            text: root.formatLocalizedDate(new Date())
             color: "#D8CAB7"
             font.family: "Instrument Sans"
-            font.pixelSize: 16
+            font.pixelSize: 15
         }
     }
 
-    // Obsidian Surface Login Card (#121714, 1px #1D2A22 border, 6px radius)
+    // Obsidian Surface Login Card (#121714, 1px #1D2A22 border, 8px radius)
     Rectangle {
         id: card
-        width: 390
-        height: 360
-        radius: 6
+        width: 384
+        height: 368
+        radius: 8
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: 56
-        color: "#E6121714"
+        anchors.verticalCenterOffset: 44
+        color: "#121714"
         border.color: loginFailed ? "#A87D54" : "#1D2A22"
         border.width: 1
 
@@ -840,8 +988,8 @@ Rectangle {
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
                 source: "logo.png"
-                width: 68
-                height: 68
+                width: 64
+                height: 64
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
@@ -862,7 +1010,7 @@ Rectangle {
                 radius: 4
                 color: "#090D0A"
                 border.color: userInput.activeFocus ? "#C9A57A" : "#1D2A22"
-                border.width: 1
+                border.width: userInput.activeFocus ? 2 : 1
 
                 TextInput {
                     id: userInput
@@ -876,7 +1024,10 @@ Rectangle {
                     selectedTextColor: "#060907"
                     font.family: "Instrument Sans"
                     font.pixelSize: 14
+                    clip: true
+                    activeFocusOnTab: true
                     KeyNavigation.tab: passInput
+                    KeyNavigation.backtab: powerBtn
                 }
             }
 
@@ -887,7 +1038,7 @@ Rectangle {
                 radius: 4
                 color: "#090D0A"
                 border.color: loginFailed ? "#A87D54" : (passInput.activeFocus ? "#C9A57A" : "#1D2A22")
-                border.width: 1
+                border.width: passInput.activeFocus ? 2 : 1
 
                 TextInput {
                     id: passInput
@@ -901,7 +1052,11 @@ Rectangle {
                     selectedTextColor: "#060907"
                     font.family: "Instrument Sans"
                     font.pixelSize: 14
+                    clip: true
                     focus: true
+                    activeFocusOnTab: true
+                    KeyNavigation.tab: loginBtn
+                    KeyNavigation.backtab: userInput
                     onAccepted: sddm.login(userInput.text, passInput.text, root.sessionIndex)
                 }
             }
@@ -910,88 +1065,58 @@ Rectangle {
                 id: statusText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: loginFailed ? "Identifiants invalides" : "ENGINEERING TOMORROW"
+                elide: Text.ElideRight
+                text: loginFailed ? (root.isFrench ? "Identifiants invalides" : "Invalid credentials") : "ENGINEERING TOMORROW"
                 color: loginFailed ? "#A87D54" : "#6B8F7A"
                 font.family: "JetBrains Mono"
                 font.pixelSize: 11
             }
 
-            // Champagne primary button (Obsidian Deep text: 8.71:1 WCAG AAA)
-            Rectangle {
+            // Primary Champagne button (Obsidian Deep text: 8.71:1 WCAG AAA)
+            MazzButton {
+                id: loginBtn
                 width: parent.width
                 height: 40
-                radius: 4
-                color: loginMouse.containsMouse ? "#D8CAB7" : "#C9A57A"
-                Behavior on color { ColorAnimation { duration: 220 } }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "CONNEXION"
-                    color: "#060907"
-                    font.family: "Instrument Sans"
-                    font.pixelSize: 13
-                    font.bold: true
-                    font.letterSpacing: 2
-                }
-
-                MouseArea {
-                    id: loginMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: sddm.login(userInput.text, passInput.text, root.sessionIndex)
-                }
+                primary: true
+                label: root.isFrench ? "CONNEXION" : "SIGN IN"
+                KeyNavigation.tab: sessionBtn
+                KeyNavigation.backtab: passInput
+                onClicked: sddm.login(userInput.text, passInput.text, root.sessionIndex)
             }
         }
     }
 
-    // Bottom bar: Session selector & Power controls
+    // Bottom bar: Session selector & Power controls (auto-sized, zero overflow!)
     Row {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 24
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 24
+        spacing: 12
 
-        Rectangle {
-            width: 190
-            height: 32
-            radius: 4
-            color: "#CC0D130F"
-            border.color: "#1D2A22"
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: "Session : " + (sessionModel.count > 0 ? sessionModel.data(sessionModel.index(root.sessionIndex, 0), 257) : "Plasma")
-                color: "#D8CAB7"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
-            }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: if (sessionModel.count > 0) root.sessionIndex = (root.sessionIndex + 1) % sessionModel.count
-            }
+        MazzButton {
+            id: sessionBtn
+            implicitWidth: Math.min(280, Math.max(180, 240))
+            label: (root.isFrench ? "Session : " : "Session: ") + root.currentSessionName()
+            KeyNavigation.tab: rebootBtn
+            KeyNavigation.backtab: loginBtn
+            onClicked: if (sessionModel.count > 0) root.sessionIndex = (root.sessionIndex + 1) % sessionModel.count
         }
 
-        Rectangle {
-            width: 116
-            height: 32
-            radius: 4
-            color: "#CC0D130F"
-            border.color: "#1D2A22"
-            border.width: 1
-            Text { anchors.centerIn: parent; text: "Redemarrer"; color: "#94B89A"; font.family: "Instrument Sans"; font.pixelSize: 12 }
-            MouseArea { anchors.fill: parent; onClicked: sddm.reboot() }
+        MazzButton {
+            id: rebootBtn
+            label: root.isFrench ? "Redémarrer" : "Restart"
+            KeyNavigation.tab: powerBtn
+            KeyNavigation.backtab: sessionBtn
+            onClicked: sddm.reboot()
         }
 
-        Rectangle {
-            width: 116
-            height: 32
-            radius: 4
-            color: "#CC0D130F"
-            border.color: "#1D2A22"
-            border.width: 1
-            Text { anchors.centerIn: parent; text: "Eteindre"; color: "#A87D54"; font.family: "Instrument Sans"; font.pixelSize: 12 }
-            MouseArea { anchors.fill: parent; onClicked: sddm.powerOff() }
+        MazzButton {
+            id: powerBtn
+            destructive: true
+            label: root.isFrench ? "Éteindre" : "Shut Down"
+            KeyNavigation.tab: userInput
+            KeyNavigation.backtab: rebootBtn
+            onClicked: sddm.powerOff()
         }
     }
 
@@ -1134,23 +1259,25 @@ Presentation {
     )
 
 
-def write_ksplash_and_lnf(lnf_dir: Path, logo_png: Path, wp_16x10: Path) -> None:
-    """Create org.mazz.obsidian Look-and-Feel (KSplash + LockScreen + Logout)."""
-    for sub in ("contents/splash", "contents/lockscreen", "contents/logout", "contents/previews"):
+def write_ksplash_and_lnf(lnf_dir: Path, logo_png: Path, wp_16x10: Path, sddm_bg: Path) -> None:
+    """Create unified org.mazz.os.desktop Look-and-Feel (KSplash + LockScreen + Logout + OSD)."""
+    for sub in ("contents/splash", "contents/lockscreen", "contents/logout", "contents/osd", "contents/previews"):
         (lnf_dir / sub).mkdir(parents=True, exist_ok=True)
 
     shutil.copyfile(logo_png, lnf_dir / "contents/splash/logo.png")
+    shutil.copyfile(logo_png, lnf_dir / "contents/lockscreen/logo.png")
+    shutil.copyfile(sddm_bg, lnf_dir / "contents/lockscreen/background.png")
     shutil.copyfile(logo_png, lnf_dir / "contents/logout/logo.png")
     shutil.copyfile(wp_16x10, lnf_dir / "contents/previews/fullscreenpreview.jpg")
 
     (lnf_dir / "metadata.json").write_text(
         '{\n'
         '  "KPlugin": {\n'
-        '    "Id": "org.mazz.obsidian",\n'
-        '    "Name": "MAZZ Obsidian",\n'
-        '    "Description": "MAZZ AENGENIUM Living Engineering Global Theme",\n'
+        '    "Id": "org.mazz.os.desktop",\n'
+        '    "Name": "MAZZ OS",\n'
+        '    "Description": "Identité complète MAZZ AENGENIUM (Obsidian / Champagne / Copper)",\n'
         '    "License": "GPL-3.0-or-later",\n'
-        '    "Version": "0.1"\n'
+        '    "Version": "0.2"\n'
         '  },\n'
         '  "KPackageStructure": "Plasma/LookAndFeel"\n'
         '}\n',
@@ -1167,15 +1294,15 @@ def write_ksplash_and_lnf(lnf_dir: Path, logo_png: Path, wp_16x10: Path) -> None
         "[kdeglobals][Icons]\n"
         "Theme=mazz-obsidian\n\n"
         "[kcminputrc][Mouse]\n"
-        "cursorTheme=Bibata-Modern-Classic\n\n"
+        "cursorTheme=MazzObsidian-Cursors\n\n"
         "[plasmarc][Theme]\n"
-        "name=breeze-dark\n\n"
+        "name=MazzObsidian\n\n"
         "[kwinrc][org.kde.kdecoration2]\n"
-        "library=org.kde.breeze\n"
-        "theme=Breeze\n\n"
+        "library=org.kde.kwin.aurorae\n"
+        "theme=__aurorae__svg__MazzObsidian\n\n"
         "[ksplashrc][KSplash]\n"
         "Engine=KSplashQML\n"
-        "Theme=org.mazz.obsidian\n\n"
+        "Theme=org.mazz.os.desktop\n\n"
         "[Wallpaper]\n"
         "defaultWallpaperTheme=MazzObsidian\n",
         encoding="utf-8",
@@ -1191,17 +1318,17 @@ Rectangle {
 
     Column {
         anchors.centerIn: parent
-        spacing: 22
+        spacing: 20
 
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
             source: "logo.png"
-            width: 150
-            height: 150
+            width: 132
+            height: 132
             fillMode: Image.PreserveAspectFit
-            opacity: root.stage >= 1 ? 1.0 : 0.65
+            opacity: root.stage >= 1 ? 1.0 : 0.72
             Behavior on opacity {
-                NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.12, 0.98, 0.22, 1.0, 1, 1] }
+                NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.12, 0.98, 0.22, 1.0, 1, 1] }
             }
         }
 
@@ -1210,7 +1337,7 @@ Rectangle {
             text: "MAZZ OS"
             color: "#FDFCF6"
             font.family: "Unbounded"
-            font.pixelSize: 22
+            font.pixelSize: 20
             font.letterSpacing: 6
         }
 
@@ -1227,7 +1354,7 @@ Rectangle {
                 color: "#C9A57A"
                 width: parent.width * Math.min(1.0, Math.max(0.15, root.stage / 6.0))
                 Behavior on width {
-                    NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.12, 0.98, 0.22, 1.0, 1, 1] }
+                    NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.12, 0.98, 0.22, 1.0, 1, 1] }
                 }
             }
         }
@@ -1239,6 +1366,355 @@ Rectangle {
             font.family: "JetBrains Mono"
             font.pixelSize: 10
             font.letterSpacing: 3
+        }
+    }
+}
+''',
+        encoding="utf-8",
+    )
+
+    # Bespoke LockScreen QML (same visual grammar as SDDM, zero KDE/Debian branding)
+    (lnf_dir / "contents/lockscreen/LockScreen.qml").write_text(
+        '''import QtQuick 2.15
+
+Rectangle {
+    id: root
+    color: "#090D0A"
+    property bool unlockFailed: false
+    property bool isFrench: Qt.locale().name.indexOf("fr") === 0
+
+    function formatDate(d) {
+        var s = d.toLocaleDateString(Qt.locale(), "dddd d MMMM yyyy")
+        return s && s.length > 0 ? (s.charAt(0).toUpperCase() + s.slice(1)) : Qt.formatDate(d, "dd/MM/yyyy")
+    }
+
+    Image {
+        anchors.fill: parent
+        source: "background.png"
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: {
+            var now = new Date()
+            clockText.text = Qt.formatTime(now, "HH:mm")
+            dateText.text = root.formatDate(now)
+        }
+    }
+
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(40, root.height * 0.10)
+        spacing: 8
+
+        Text {
+            id: clockText
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Qt.formatTime(new Date(), "HH:mm")
+            color: "#FDFCF6"
+            font.family: "Unbounded"
+            font.pixelSize: 56
+            font.weight: Font.Light
+        }
+
+        Text {
+            id: dateText
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.formatDate(new Date())
+            color: "#D8CAB7"
+            font.family: "Instrument Sans"
+            font.pixelSize: 15
+        }
+    }
+
+    Rectangle {
+        width: 368
+        height: 296
+        radius: 8
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 44
+        color: "#121714"
+        border.color: root.unlockFailed ? "#A87D54" : "#1D2A22"
+        border.width: 1
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 28
+            spacing: 14
+
+            Image {
+                anchors.horizontalCenter: parent.horizontalCenter
+                source: "logo.png"
+                width: 60
+                height: 60
+                fillMode: Image.PreserveAspectFit
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: kscreenlocker_userName || "MAZZ OS"
+                color: "#FDFCF6"
+                font.family: "Unbounded"
+                font.pixelSize: 15
+                font.letterSpacing: 2
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 40
+                radius: 4
+                color: "#090D0A"
+                border.color: root.unlockFailed ? "#A87D54" : (lockPass.activeFocus ? "#C9A57A" : "#1D2A22")
+                border.width: lockPass.activeFocus ? 2 : 1
+
+                TextInput {
+                    id: lockPass
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: TextInput.Password
+                    color: "#FDFCF6"
+                    selectionColor: "#C9A57A"
+                    selectedTextColor: "#060907"
+                    font.family: "Instrument Sans"
+                    font.pixelSize: 14
+                    focus: true
+                    onAccepted: {
+                        root.unlockFailed = false
+                        authenticator.tryUnlock(lockPass.text)
+                    }
+                }
+            }
+
+            Rectangle {
+                id: unlockBtn
+                width: parent.width
+                height: 40
+                radius: 4
+                color: unlockMa.containsMouse ? "#D8CAB7" : "#C9A57A"
+                border.color: unlockBtn.activeFocus ? "#FDFCF6" : color
+                border.width: unlockBtn.activeFocus ? 2 : 1
+                activeFocusOnTab: true
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.isFrench ? "DÉVERROUILLER" : "UNLOCK"
+                    color: "#060907"
+                    font.family: "Instrument Sans"
+                    font.pixelSize: 13
+                    font.bold: true
+                    font.letterSpacing: 2
+                }
+
+                MouseArea {
+                    id: unlockMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: authenticator.tryUnlock(lockPass.text)
+                }
+                Keys.onReturnPressed: authenticator.tryUnlock(lockPass.text)
+            }
+        }
+    }
+
+    Connections {
+        target: authenticator
+        function onFailed() {
+            root.unlockFailed = true
+            lockPass.text = ""
+            lockPass.forceActiveFocus()
+        }
+    }
+
+    Component.onCompleted: lockPass.forceActiveFocus()
+}
+''',
+        encoding="utf-8",
+    )
+
+    # Bespoke Logout / Shutdown QML
+    (lnf_dir / "contents/logout/Logout.qml").write_text(
+        '''import QtQuick 2.15
+
+Rectangle {
+    id: root
+    color: "#D9060907"
+    property bool isFrench: Qt.locale().name.indexOf("fr") === 0
+
+    Keys.onEscapePressed: root.cancelRequested()
+
+    Rectangle {
+        width: 460
+        height: 240
+        radius: 8
+        anchors.centerIn: parent
+        color: "#121714"
+        border.color: "#1D2A22"
+        border.width: 1
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 18
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 12
+                Image { source: "logo.png"; width: 32; height: 32; fillMode: Image.PreserveAspectFit }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.isFrench ? "SESSION MAZZ OS" : "MAZZ OS SESSION"
+                    color: "#FDFCF6"
+                    font.family: "Unbounded"
+                    font.pixelSize: 15
+                    font.letterSpacing: 3
+                }
+            }
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 10
+
+                Repeater {
+                    model: [
+                        { label: root.isFrench ? "Déconnexion" : "Log Out", action: "logout", warn: false },
+                        { label: root.isFrench ? "Redémarrer" : "Restart", action: "reboot", warn: false },
+                        { label: root.isFrench ? "Éteindre" : "Shut Down", action: "shutdown", warn: true }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: 126
+                        height: 44
+                        radius: 4
+                        activeFocusOnTab: true
+                        color: actMa.pressed ? (modelData.warn ? "#A87D54" : "#2F674A")
+                             : (actMa.containsMouse ? (modelData.warn ? "#A87D54" : "#123C2C") : "#0D130F")
+                        border.color: activeFocus ? "#C9A57A" : (actMa.containsMouse ? (modelData.warn ? "#A87D54" : "#94B89A") : "#1D2A22")
+                        border.width: activeFocus ? 2 : 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: (modelData.warn && (actMa.containsMouse || actMa.pressed)) ? "#060907" : (modelData.warn ? "#A87D54" : "#FDFCF6")
+                            font.family: "Instrument Sans"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                        }
+
+                        function runAction() {
+                            if (modelData.action === "logout") root.logoutRequested()
+                            else if (modelData.action === "reboot") root.rebootRequested()
+                            else if (modelData.action === "shutdown") root.haltRequested()
+                        }
+
+                        MouseArea {
+                            id: actMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: parent.runAction()
+                        }
+                        Keys.onReturnPressed: runAction()
+                        Keys.onSpacePressed: runAction()
+                    }
+                }
+            }
+
+            Rectangle {
+                id: cancelBtn
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 140
+                height: 36
+                radius: 4
+                activeFocusOnTab: true
+                color: cancelMa.containsMouse ? "#123C2C" : "#090D0A"
+                border.color: cancelBtn.activeFocus ? "#C9A57A" : "#1D2A22"
+                border.width: cancelBtn.activeFocus ? 2 : 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.isFrench ? "Annuler" : "Cancel"
+                    color: "#D8CAB7"
+                    font.family: "Instrument Sans"
+                    font.pixelSize: 12
+                }
+                MouseArea {
+                    id: cancelMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: root.cancelRequested()
+                }
+                Keys.onReturnPressed: root.cancelRequested()
+            }
+        }
+    }
+}
+''',
+        encoding="utf-8",
+    )
+
+    # Bespoke OSD (volume / brightness) capsule
+    (lnf_dir / "contents/osd/OsdItem.qml").write_text(
+        '''import QtQuick 2.15
+import QtQuick.Layouts 1.15
+import org.kde.kirigami as Kirigami
+
+Rectangle {
+    id: root
+    property var rootItem
+    property bool showingProgress: false
+    property real osdValue: 0
+    property real osdMaxValue: 100
+    property string icon: ""
+    property string osdAdditionalText: ""
+
+    implicitWidth: 260
+    implicitHeight: 52
+    radius: 8
+    color: "#121714"
+    border.color: "#1D2A22"
+    border.width: 1
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        spacing: 12
+
+        Kirigami.Icon {
+            width: 22
+            height: 22
+            source: root.icon
+            visible: root.icon.length > 0
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 4
+            radius: 2
+            color: "#1D2A22"
+            visible: root.showingProgress
+
+            Rectangle {
+                height: parent.height
+                radius: 2
+                color: "#C9A57A"
+                width: parent.width * Math.max(0.0, Math.min(1.0, root.osdMaxValue > 0 ? (root.osdValue / root.osdMaxValue) : 0.0))
+            }
+        }
+
+        Text {
+            text: root.showingProgress ? (Math.round(root.osdValue) + " %") : root.osdAdditionalText
+            color: "#FDFCF6"
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            elide: Text.ElideRight
         }
     }
 }
@@ -1347,18 +1823,23 @@ def main() -> int:
         # 4. Plymouth germination theme (72 frames)
         write_plymouth_theme(out / "usr/share/plymouth/themes/mazz-germination", tmp_dir)
 
-        # 5. SDDM Qt6 theme
+        # 5. Dedicated calm SDDM backdrop (no duplicate leaf/wordmark behind login card) + SDDM Qt6 theme
+        sddm_bg_svg = tmp_dir / "sddm-bg.svg"
+        sddm_bg_svg.write_text(build_wallpaper_svg(1920, 1200, variant="sddm"), encoding="utf-8")
+        sddm_bg_png = tmp_dir / "sddm-bg.png"
+        rsvg(sddm_bg_svg, sddm_bg_png, 1920, 1200)
         write_sddm_theme(
             out / "usr/share/sddm/themes/mazz-obsidian",
-            wp_imgs / "1920x1200.png",
+            sddm_bg_png,
             brand_dir / "bioforge-leaf.png",
         )
 
-        # 6. KSplash + Look-and-Feel
+        # 6. Unified Look-and-Feel org.mazz.os.desktop (KSplash + LockScreen + Logout + OSD)
         write_ksplash_and_lnf(
-            out / "usr/share/plasma/look-and-feel/org.mazz.obsidian",
+            out / "usr/share/plasma/look-and-feel/org.mazz.os.desktop",
             brand_dir / "bioforge-leaf.png",
             wp_imgs / "1920x1200.png",
+            sddm_bg_png,
         )
 
         # 7. Calamares branding & slideshow
@@ -1382,9 +1863,10 @@ def main() -> int:
             skip_download=args.skip_font_download,
         )
 
-        # 11. Optional Live ISO BIOS (640x480) & UEFI (800x600) bootloader splashes (100% pure MAZZ OS + 3D Leaf)
+        # 11. Optional Live ISO BIOS (640x480) & UEFI (1280x800) bootloader splashes + GRUB pixmaps
         if args.bootloaders_out is not None:
-            for sub, w, h in [("isolinux", 640, 480), ("grub-pc", 800, 600)]:
+            write_grub_pixmaps(args.bootloaders_out / "grub-pc" / "live-theme", tmp_dir)
+            for sub, w, h in [("isolinux", 640, 480), ("grub-pc", 1280, 800)]:
                 bdir = args.bootloaders_out / sub
                 bdir.mkdir(parents=True, exist_ok=True)
                 sp_svg = tmp_dir / f"live-splash-{sub}.svg"

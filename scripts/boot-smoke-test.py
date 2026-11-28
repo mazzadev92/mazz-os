@@ -254,8 +254,11 @@ def run_mode(
                 time.sleep(0.2)
             qmp = QmpClient(qmp_sock)
 
-            # 1. Bootloader capture
-            boot_wait = 10 if has_kvm else 25
+            # 1. Bootloader capture (BIOS Isolinux timeout is 5s, so capture early!)
+            if mode == "bios":
+                boot_wait = 3 if has_kvm else 5
+            else:
+                boot_wait = 8 if has_kvm else 18
             time.sleep(boot_wait)
             boot_ppm = tmp / "01-bootloader.ppm"
             boot_frame = qmp.screendump(boot_ppm)

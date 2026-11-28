@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+CHROOT=$(mount | awk '/calamares-root-/{print $3; exit}')
+[ -n "$CHROOT" ] || exit 0
+CONF="$CHROOT/etc/dpkg/dpkg.cfg.d/99-mazz-unsafe-io"
+if [ "${1:-enable}" = "enable" ]; then
+    mkdir -p "$CHROOT/etc/dpkg/dpkg.cfg.d"
+    echo "force-unsafe-io" > "$CONF"
+else
+    rm -f "$CONF"
+fi

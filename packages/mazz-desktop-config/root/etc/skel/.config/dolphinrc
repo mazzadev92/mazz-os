@@ -1,0 +1,11 @@
+[General]
+BrowseThroughArchives=true
+ShowFullPath=false
+Version=202
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+
+[PlacesPanel]
+IconSize=22

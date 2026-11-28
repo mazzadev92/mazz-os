@@ -1,6 +1,7 @@
-/* MAZZ OS — GTK4 / libadwaita Theme recolored strictly to AGENTS.md official palette */
-@import url("/usr/share/themes/Breeze-Dark/gtk-4.0/gtk.css");
-
+/* MAZZ OS — GTK4 Complete 6-State Theme (strict DESIGN_SYSTEM.md tokens, zero off-palette colors) */
+@define-color accent_bg_color #C9A57A;
+@define-color accent_fg_color #060907;
+@define-color accent_color #C9A57A;
 @define-color window_bg_color #090D0A;
 @define-color window_fg_color #FDFCF6;
 @define-color view_bg_color #121714;
@@ -10,23 +11,140 @@
 @define-color headerbar_border_color #1D2A22;
 @define-color card_bg_color #121714;
 @define-color card_fg_color #FDFCF6;
+@define-color dialog_bg_color #121714;
+@define-color dialog_fg_color #FDFCF6;
 @define-color popover_bg_color #121714;
 @define-color popover_fg_color #FDFCF6;
-@define-color dialog_bg_color #0D130F;
-@define-color dialog_fg_color #FDFCF6;
-@define-color accent_bg_color #C9A57A;
-@define-color accent_fg_color #060907;
-@define-color accent_color #C9A57A;
 @define-color destructive_bg_color #A87D54;
 @define-color destructive_fg_color #060907;
 @define-color destructive_color #A87D54;
 @define-color warning_bg_color #A87D54;
 @define-color warning_fg_color #060907;
-@define-color warning_color #A87D54;
 @define-color error_bg_color #A87D54;
 @define-color error_fg_color #060907;
-@define-color error_color #A87D54;
-@define-color success_bg_color #2F674A;
-@define-color success_fg_color #FDFCF6;
-@define-color success_color #94B89A;
+@define-color success_bg_color #94B89A;
+@define-color success_fg_color #060907;
 @define-color borders #1D2A22;
+
+window, .background {
+  background-color: #090D0A;
+  color: #FDFCF6;
+}
+
+headerbar {
+  background-color: #0D130F;
+  color: #FDFCF6;
+  border-bottom: 1px solid #1D2A22;
+  box-shadow: none;
+}
+
+popover > contents {
+  background-color: #121714;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 8px;
+}
+
+button {
+  background-color: #121714;
+  background-image: none;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+button:hover {
+  background-color: #123C2C;
+  border-color: #94B89A;
+}
+
+button:active {
+  background-color: #2F674A;
+  border-color: #C9A57A;
+}
+
+button:checked {
+  background-color: #C9A57A;
+  border-color: #C9A57A;
+  color: #060907;
+}
+
+button:focus-visible {
+  outline: 2px solid #C9A57A;
+  outline-offset: 1px;
+}
+
+button:disabled {
+  background-color: #0D130F;
+  color: #6B8F7A;
+  border-color: #1D2A22;
+}
+
+button.suggested-action {
+  background-color: #C9A57A;
+  color: #060907;
+  border-color: #C9A57A;
+}
+
+button.destructive-action {
+  background-color: #A87D54;
+  color: #060907;
+  border-color: #A87D54;
+}
+
+entry, textview, listview, columnview {
+  background-color: #121714;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
+}
+
+entry:focus-within {
+  border-color: #C9A57A;
+  outline: 1px solid #C9A57A;
+}
+
+checkbutton check {
+  background-color: #090D0A;
+  border: 1px solid #6B8F7A;
+}
+
+checkbutton check:checked {
+  background-color: #C9A57A;
+  border-color: #C9A57A;
+  color: #060907;
+}
+
+switch {
+  background-color: #1D2A22;
+}
+
+switch:checked {
+  background-color: #C9A57A;
+}
+
+progressbar > trough, scale > trough {
+  background-color: #1D2A22;
+}
+
+progressbar > trough > progress, scale > trough > highlight {
+  background-color: #C9A57A;
+}
+
+scale > trough > slider {
+  background-color: #FDFCF6;
+  border: 2px solid #C9A57A;
+}
+
+tooltip {
+  background-color: #121714;
+  color: #FDFCF6;
+  border: 1px solid #1D2A22;
+  border-radius: 4px;
+}
+
+selection, *:selected {
+  background-color: #C9A57A;
+  color: #060907;
+}

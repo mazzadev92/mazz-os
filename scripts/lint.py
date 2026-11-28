@@ -309,6 +309,22 @@ def main() -> int:
             print(f"  - {err}")
         return 1
 
+    # 6. Branding & WCAG repo gate (Avenant 4)
+    scan_script = ROOT / "scripts" / "scan-branding.py"
+    if scan_script.is_file():
+        sres = subprocess.run(
+            [sys.executable, str(scan_script), "--repo", str(ROOT)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if sres.stdout.strip():
+            print(sres.stdout.strip())
+        if sres.returncode != 0:
+            print(sres.stderr.strip(), file=sys.stderr)
+            return 1
+
     print("\nOK — Tous les controles lint sont verts.")
     return 0
 

@@ -12,7 +12,7 @@ Theme=mazz-obsidian
 
 [KDE]
 AnimationDurationFactor=0.5
-LookAndFeelPackage=org.mazz.obsidian
+LookAndFeelPackage=org.mazz.os.desktop
 SingleClick=false
 widgetStyle=kvantum
 
@@ -22,8 +22,8 @@ Theme=mazz
 [WM]
 activeBackground=13,19,15
 activeBlend=201,165,122
-activeFont=Unbounded,10,-1,5,300,0,0,0,0,0
+activeFont=Instrument Sans,10,-1,5,600,0,0,0,0,0
 activeForeground=253,252,246
 inactiveBackground=9,13,10
 inactiveBlend=29,42,34
-inactiveForeground=216,202,183
+inactiveForeground=107,143,122

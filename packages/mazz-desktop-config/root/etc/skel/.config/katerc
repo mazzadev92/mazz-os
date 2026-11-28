@@ -1,0 +1,9 @@
+[KTextEditor Renderer]
+Auto Color Theme Selection=false
+Color Theme=Breeze Dark
+Text Font=JetBrains Mono,11,-1,5,400,0,0,0,0,0
+Text Font Features=
+
+[General]
+Restore Window Configuration=true
+Show Full Path in Title=false

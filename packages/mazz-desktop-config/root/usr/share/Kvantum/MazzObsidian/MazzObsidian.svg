@@ -1,24 +1,186 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <g id="button-normal" transform="translate(0,0)">
-    <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+  <!-- MAZZ Obsidian Kvantum Complete Widget Atlas (6 states, strict DESIGN_SYSTEM.md tokens) -->
+
+  <!-- Generic Panel / Window / GroupBox / ToolTip / Menu frames -->
+  <g id="generic-frame-normal" transform="translate(0,0)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="4" fill="#090D0A" stroke="#1D2A22" stroke-width="1"/>
   </g>
-  <g id="button-focused" transform="translate(36,0)">
-    <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#121714" stroke="#C9A57A" stroke-width="1"/>
+  <g id="panel-normal" transform="translate(40,0)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
   </g>
-  <g id="button-pressed" transform="translate(72,0)">
+  <g id="tooltip-normal" transform="translate(80,0)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="menu-normal" transform="translate(120,0)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="menuitem-normal" transform="translate(160,0)">
+    <rect x="0" y="0" width="32" height="24" rx="4" fill="none"/>
+  </g>
+  <g id="menuitem-focused" transform="translate(200,0)">
+    <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#123C2C" stroke="#94B89A" stroke-width="1"/>
+  </g>
+  <g id="menuitem-pressed" transform="translate(240,0)">
     <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#C9A57A" stroke="#C9A57A" stroke-width="1"/>
   </g>
-  <g id="button-toggled" transform="translate(72,28)">
+  <g id="toolbar-normal" transform="translate(280,0)">
+    <rect x="0" y="0" width="32" height="32" fill="#0D130F"/>
+    <line x1="0" y1="31.5" x2="32" y2="31.5" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="menubar-normal" transform="translate(320,0)">
+    <rect x="0" y="0" width="32" height="28" fill="#0D130F"/>
+    <line x1="0" y1="27.5" x2="32" y2="27.5" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="focus-normal" transform="translate(360,0)">
+    <rect x="1" y="1" width="30" height="22" rx="4" fill="none" stroke="#C9A57A" stroke-width="2"/>
+  </g>
+
+  <!-- PushButton / ToolButton (all 6 states: normal, hover/focused, pressed, toggled, disabled) -->
+  <g id="button-normal" transform="translate(0,44)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="button-focused" transform="translate(40,44)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#123C2C" stroke="#94B89A" stroke-width="1"/>
+  </g>
+  <g id="button-pressed" transform="translate(80,44)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#2F674A" stroke="#C9A57A" stroke-width="1"/>
+  </g>
+  <g id="button-toggled" transform="translate(120,44)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#C9A57A" stroke="#C9A57A" stroke-width="1"/>
+  </g>
+  <g id="button-disabled" transform="translate(160,44)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+
+  <!-- LineEdit / ComboBox / SpinBox -->
+  <g id="lineedit-normal" transform="translate(0,84)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#090D0A" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="lineedit-focused" transform="translate(40,84)">
+    <rect x="1" y="1" width="30" height="26" rx="4" fill="#090D0A" stroke="#C9A57A" stroke-width="2"/>
+  </g>
+  <g id="lineedit-disabled" transform="translate(80,84)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="combo-normal" transform="translate(120,84)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="combo-focused" transform="translate(160,84)">
+    <rect x="1" y="1" width="30" height="26" rx="4" fill="#123C2C" stroke="#C9A57A" stroke-width="2"/>
+  </g>
+  <g id="combo-pressed" transform="translate(200,84)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#2F674A" stroke="#C9A57A" stroke-width="1"/>
+  </g>
+  <g id="combo-disabled" transform="translate(240,84)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+
+  <!-- Tabs & TabFrame -->
+  <g id="tabframe-normal" transform="translate(0,124)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="tab-normal" transform="translate(40,124)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#090D0A" stroke="#1D2A22" stroke-width="1"/>
+  </g>
+  <g id="tab-focused" transform="translate(80,124)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#123C2C" stroke="#94B89A" stroke-width="1"/>
+  </g>
+  <g id="tab-toggled" transform="translate(120,124)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+    <rect x="2" y="1" width="28" height="2" fill="#C9A57A"/>
+  </g>
+
+  <!-- ItemView & Table Header -->
+  <g id="itemview-normal" transform="translate(0,168)">
+    <rect x="0" y="0" width="32" height="24" rx="4" fill="none"/>
+  </g>
+  <g id="itemview-focused" transform="translate(40,168)">
+    <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#123C2C" stroke="#94B89A" stroke-width="1"/>
+  </g>
+  <g id="itemview-pressed" transform="translate(80,168)">
     <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#C9A57A" stroke="#C9A57A" stroke-width="1"/>
   </g>
-  <g id="header-normal" transform="translate(0,28)">
+  <g id="itemview-toggled" transform="translate(120,168)">
+    <rect x="0.5" y="0.5" width="31" height="23" rx="4" fill="#123C2C" stroke="#C9A57A" stroke-width="1"/>
+    <rect x="1" y="2" width="3" height="20" fill="#C9A57A"/>
+  </g>
+  <g id="header-normal" transform="translate(160,168)">
     <rect x="0" y="0" width="32" height="24" fill="#0D130F"/>
     <line x1="0" y1="23.5" x2="32" y2="23.5" stroke="#1D2A22" stroke-width="1"/>
+    <line x1="31.5" y1="4" x2="31.5" y2="20" stroke="#1D2A22" stroke-width="1"/>
   </g>
-  <g id="progress-normal" transform="translate(0,60)">
+  <g id="header-focused" transform="translate(200,168)">
+    <rect x="0" y="0" width="32" height="24" fill="#121714"/>
+    <line x1="0" y1="23.5" x2="32" y2="23.5" stroke="#C9A57A" stroke-width="1.5"/>
+  </g>
+
+  <!-- CheckBox (normal, hover, pressed, toggled, disabled) -->
+  <g id="checkbox-normal" transform="translate(0,208)">
+    <rect x="1" y="1" width="14" height="14" rx="3" fill="#090D0A" stroke="#6B8F7A" stroke-width="1.5"/>
+  </g>
+  <g id="checkbox-focused" transform="translate(24,208)">
+    <rect x="1" y="1" width="14" height="14" rx="3" fill="#123C2C" stroke="#C9A57A" stroke-width="1.5"/>
+  </g>
+  <g id="checkbox-pressed" transform="translate(48,208)">
+    <rect x="1" y="1" width="14" height="14" rx="3" fill="#2F674A" stroke="#C9A57A" stroke-width="1.5"/>
+  </g>
+  <g id="checkbox-toggled" transform="translate(72,208)">
+    <rect x="1" y="1" width="14" height="14" rx="3" fill="#C9A57A" stroke="#C9A57A" stroke-width="1.5"/>
+    <path d="M4 8.2L6.8 11L12.2 5.2" fill="none" stroke="#060907" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="checkbox-disabled" transform="translate(96,208)">
+    <rect x="1" y="1" width="14" height="14" rx="3" fill="#0D130F" stroke="#1D2A22" stroke-width="1.5"/>
+  </g>
+
+  <!-- RadioButton (normal, hover, pressed, toggled, disabled) -->
+  <g id="radio-normal" transform="translate(140,208)">
+    <circle cx="8" cy="8" r="6.5" fill="#090D0A" stroke="#6B8F7A" stroke-width="1.5"/>
+  </g>
+  <g id="radio-focused" transform="translate(164,208)">
+    <circle cx="8" cy="8" r="6.5" fill="#123C2C" stroke="#C9A57A" stroke-width="1.5"/>
+  </g>
+  <g id="radio-pressed" transform="translate(188,208)">
+    <circle cx="8" cy="8" r="6.5" fill="#2F674A" stroke="#C9A57A" stroke-width="1.5"/>
+  </g>
+  <g id="radio-toggled" transform="translate(212,208)">
+    <circle cx="8" cy="8" r="6.5" fill="#C9A57A" stroke="#C9A57A" stroke-width="1.5"/>
+    <circle cx="8" cy="8" r="3" fill="#060907"/>
+  </g>
+  <g id="radio-disabled" transform="translate(236,208)">
+    <circle cx="8" cy="8" r="6.5" fill="#0D130F" stroke="#1D2A22" stroke-width="1.5"/>
+  </g>
+
+  <!-- Progressbar & Slider & Scrollbar -->
+  <g id="progress-normal" transform="translate(0,240)">
     <rect x="0" y="0" width="48" height="6" rx="2" fill="#1D2A22"/>
   </g>
-  <g id="progress-pattern-normal" transform="translate(56,60)">
+  <g id="progress-pattern-normal" transform="translate(60,240)">
     <rect x="0" y="0" width="48" height="6" rx="2" fill="#C9A57A"/>
+  </g>
+
+  <g id="slider-normal" transform="translate(0,264)">
+    <rect x="0" y="2" width="48" height="4" rx="2" fill="#1D2A22"/>
+  </g>
+  <g id="slider-focused" transform="translate(60,264)">
+    <rect x="0" y="2" width="48" height="4" rx="2" fill="#C9A57A"/>
+  </g>
+  <g id="slidercursor-normal" transform="translate(120,260)">
+    <circle cx="8" cy="8" r="6.5" fill="#FDFCF6" stroke="#C9A57A" stroke-width="2"/>
+  </g>
+  <g id="slidercursor-focused" transform="translate(144,260)">
+    <circle cx="8" cy="8" r="6.5" fill="#C9A57A" stroke="#FDFCF6" stroke-width="2"/>
+  </g>
+  <g id="slidercursor-pressed" transform="translate(168,260)">
+    <circle cx="8" cy="8" r="6.5" fill="#C9A57A" stroke="#060907" stroke-width="2"/>
+  </g>
+
+  <g id="scrollbarslider-normal" transform="translate(0,292)">
+    <rect x="1" y="1" width="8" height="30" rx="4" fill="#1D2A22"/>
+  </g>
+  <g id="scrollbarslider-focused" transform="translate(20,292)">
+    <rect x="1" y="1" width="8" height="30" rx="4" fill="#6B8F7A"/>
+  </g>
+  <g id="scrollbarslider-pressed" transform="translate(40,292)">
+    <rect x="1" y="1" width="8" height="30" rx="4" fill="#C9A57A"/>
   </g>
 </svg>
