@@ -134,7 +134,7 @@ jobs:
                 dosfstools mtools isolinux syslinux-common syslinux-efi \
                 grub-pc-bin grub-efi-amd64-bin grub-common \
                 ca-certificates curl gnupg python3 librsvg2-bin vorbis-tools \
-                fonts-jetbrains-mono lsb-release
+                ffmpeg imagemagick fonts-jetbrains-mono lsb-release
 
               # Construction des paquets .deb MAZZ (mazz-artwork, mazz-desktop-config, etc.)
               rm -f /work/iso-config/config/packages.chroot/*.deb

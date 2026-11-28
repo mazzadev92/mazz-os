@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_SVG = ROOT / "packages" / "mazz-artwork" / "src-svg"
+SRC_3D = ROOT / "packages" / "mazz-artwork" / "src-3d"
 
 # Official Google Fonts OFL-1.1 TTFs (verified SHA256)
 OFL_FONTS = {
@@ -210,7 +211,95 @@ def build_wallpaper_svg(width: int, height: int, variant: str = "desktop") -> st
 
 
 def generate_plymouth_frames(out_dir: Path, tmp_dir: Path, count: int = 72) -> None:
-    """Generate 72 germination PNG frames (Seed -> Sprout -> Form -> Living Leaf)."""
+    """Generate 72 real 3D Plymouth boot frames (01 Seed 3D -> 360° 3D Bioforge Leaf turntable).
+
+    Uses D:\\Mazz Laef\\assets\\3d_logo\\01_logo_complete_turntable.mp4 + seed-3d.webp
+    when ffmpeg & ImageMagick are available, with automatic fallback to SVG frames.
+    """
+    turntable_mp4 = SRC_3D / "bioforge-3d-turntable.mp4"
+    seed_webp = SRC_3D / "seed-3d.webp"
+    ffmpeg = shutil.which("ffmpeg")
+    magick = shutil.which("magick") or shutil.which("convert")
+
+    if turntable_mp4.is_file() and seed_webp.is_file() and ffmpeg and magick:
+        size = 360
+        raw_dir = tmp_dir / "turntable-raw"
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        # Extract 54 smooth 3D turntable frames from the 360° 3D render MP4
+        subprocess.run(
+            [
+                ffmpeg, "-hide_banner", "-loglevel", "error",
+                "-i", str(turntable_mp4),
+                "-vf", f"fps=13.5,scale={size}:{size}:force_original_aspect_ratio=decrease,pad={size}:{size}:(ow-iw)/2:(oh-ih)/2:color=#060907",
+                "-frames:v", "54",
+                str(raw_dir / "tt-%02d.png"),
+            ],
+            check=True,
+        )
+        tt_frames = sorted(raw_dir.glob("tt-*.png"))
+        if len(tt_frames) >= 24:
+            # Prepare 3D seed frame composited seamlessly on Obsidian Deep #060907
+            seed_png = tmp_dir / "seed-3d.png"
+            subprocess.run(
+                [
+                    magick, str(seed_webp),
+                    "-resize", "220x220",
+                    "-background", "#060907", "-gravity", "center",
+                    "-extent", f"{size}x{size}",
+                    "-fuzz", "8%", "-fill", "#060907", "-opaque", "#000000",
+                    str(seed_png),
+                ],
+                check=True,
+            )
+            # Re-key turntable black background (#000000) cleanly to Obsidian Deep (#060907)
+            keyed_tt: list[Path] = []
+            for idx, tf in enumerate(tt_frames):
+                kf = tmp_dir / f"tt-key-{idx:02d}.png"
+                subprocess.run(
+                    [
+                        magick, str(tf),
+                        "-fuzz", "7%", "-fill", "#060907", "-opaque", "#000000",
+                        "-strip", "PNG8:" + str(kf),
+                    ],
+                    check=True,
+                )
+                keyed_tt.append(kf)
+
+            # Frames 00..17 : 3D Seed awakening + smooth dissolve into 3D Leaf turntable
+            for i in range(18):
+                p = mazz_precision(i / 17.0)
+                out_f = out_dir / f"frame-{i:02d}.png"
+                if i < 10:
+                    # Seed fades in from Obsidian Deep #060907
+                    blend = int(round(15 + 85 * (i / 9.0)))
+                    subprocess.run(
+                        [
+                            magick, "-size", f"{size}x{size}", "xc:#060907",
+                            str(seed_png), "-compose", "blend", "-define", f"compose:args={blend}",
+                            "-composite", "-strip", "PNG8:" + str(out_f),
+                        ],
+                        check=True,
+                    )
+                else:
+                    # Smooth cross-dissolve Seed 3D -> first 3D Bioforge Leaf turntable frame
+                    blend = int(round(((i - 9) / 8.0) * 100.0))
+                    subprocess.run(
+                        [
+                            magick, str(seed_png), str(keyed_tt[0]),
+                            "-compose", "blend", "-define", f"compose:args={blend}",
+                            "-composite", "-strip", "PNG8:" + str(out_f),
+                        ],
+                        check=True,
+                    )
+
+            # Frames 18..71 : Continuous 360° 3D rotating Bioforge Leaf (54 frames)
+            for j in range(54):
+                src_f = keyed_tt[j % len(keyed_tt)]
+                shutil.copyfile(src_f, out_dir / f"frame-{18 + j:02d}.png")
+            print(f" * Plymouth 3D : 72 frames generees depuis bioforge-3d-turntable.mp4 + seed-3d.webp")
+            return
+
+    # Fallback: deterministic 72-frame vector SVG germination
     leaf_svg_text = (SRC_SVG / "bioforge-leaf.svg").read_text(encoding="utf-8")
     defs_end = leaf_svg_text.index("</defs>") + len("</defs>")
     defs_part = leaf_svg_text[leaf_svg_text.index("<defs>") : defs_end]
@@ -530,8 +619,8 @@ fun refresh_callback() {
     tick++;
     f = Math.Int(tick / 2);
     if (f >= frame_count) {
-        # Subtle living breath loop on final 18 frames
-        f = 54 + (f % 18);
+        # Boucle continue fluide sur la rotation 3D 360° (frames 18..71)
+        f = 18 + ((f - 18) % 54);
     }
     logo_sprite.SetImage(frames[f]);
 }
@@ -1171,25 +1260,76 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="mazz-art-") as tmp:
         tmp_dir = Path(tmp)
 
-        # 1. Core logos (Bioforge Leaf, App Icon, Hexagonal Monogram, Wordmark)
+        # 1. Core logos (prefer luminous 3D cutout when ImageMagick available, fallback to exact SVG)
         brand_dir = out / "usr/share/pixmaps/mazz"
         brand_dir.mkdir(parents=True, exist_ok=True)
-        rsvg(SRC_SVG / "bioforge-leaf.svg", brand_dir / "bioforge-leaf.png", 512, 512)
-        rsvg(SRC_SVG / "mazz-app-icon.svg", brand_dir / "mazz-app-icon.png", 512, 512)
+        magick = shutil.which("magick") or shutil.which("convert")
+        cutout_3d = SRC_3D / "bioforge-leaf-cutout.webp"
+        if cutout_3d.is_file() and magick:
+            subprocess.run(
+                [magick, str(cutout_3d), "-resize", "512x512", "-background", "none", "-gravity", "center", "-extent", "512x512", str(brand_dir / "bioforge-leaf.png")],
+                check=True,
+            )
+            # Squircle app icon featuring the real 3D Bioforge Leaf inside Obsidian/Champagne frame
+            sq_bg = tmp_dir / "squircle-bg.svg"
+            sq_bg.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">'
+                '<rect x="16" y="16" width="480" height="480" rx="108" fill="#090D0A" stroke="#C9A57A" stroke-width="8" stroke-opacity="0.88"/>'
+                '<rect x="28" y="28" width="456" height="456" rx="96" fill="#0D130F" stroke="#1D2A22" stroke-width="2"/>'
+                '</svg>',
+                encoding="utf-8",
+            )
+            rsvg(sq_bg, tmp_dir / "squircle-bg.png", 512, 512)
+            subprocess.run(
+                [
+                    magick, str(tmp_dir / "squircle-bg.png"),
+                    "(", str(cutout_3d), "-resize", "380x380", ")",
+                    "-gravity", "center", "-compose", "Screen", "-composite",
+                    str(brand_dir / "mazz-app-icon.png"),
+                ],
+                check=True,
+            )
+        else:
+            rsvg(SRC_SVG / "bioforge-leaf.svg", brand_dir / "bioforge-leaf.png", 512, 512)
+            rsvg(SRC_SVG / "mazz-app-icon.svg", brand_dir / "mazz-app-icon.png", 512, 512)
         rsvg(SRC_SVG / "aengenium-systems-mark.svg", brand_dir / "aengenium-systems-mark.png", 256, 256)
         rsvg(SRC_SVG / "mazz-wordmark.svg", brand_dir / "mazz-wordmark.png", 540, 140)
         shutil.copyfile(SRC_SVG / "bioforge-leaf.svg", brand_dir / "bioforge-leaf.svg")
         shutil.copyfile(SRC_SVG / "aengenium-systems-mark.svg", brand_dir / "aengenium-systems-mark.svg")
         shutil.copyfile(SRC_SVG / "mazz-wordmark.svg", brand_dir / "mazz-wordmark.svg")
 
-        # 2. Wallpapers (16:10 1920x1200 & 16:9 1920x1080) as KDE Plasma wallpaper package
+        # 2. Wallpapers (16:10 1920x1200 & 16:9 1920x1080) composited with real 3D Bioforge Leaf cutout
         wp_dir = out / "usr/share/wallpapers/MazzObsidian"
         wp_imgs = wp_dir / "contents/images"
         wp_imgs.mkdir(parents=True, exist_ok=True)
         for w, h in [(1920, 1200), (1920, 1080)]:
             svg_p = tmp_dir / f"wp-{w}x{h}.svg"
-            svg_p.write_text(build_wallpaper_svg(w, h, variant="desktop"), encoding="utf-8")
-            rsvg(svg_p, wp_imgs / f"{w}x{h}.png", w, h)
+            if cutout_3d.is_file() and magick:
+                # Render clean obsidian grid + rings + wordmark backdrop, then composite real 3D luminous leaf on top
+                bg_svg = build_wallpaper_svg(w, h, variant="grub").replace("MAZZ OS", "").replace("ENGINEERING TOMORROW // BOOT", "")
+                # Cleaner: use desktop backdrop without flat vector leaf, then composite 3D leaf cutout seamlessly
+                desktop_svg = build_wallpaper_svg(w, h, variant="desktop")
+                # Strip flat vector leaf group so 3D luminous cutout takes center stage
+                import re as _re
+                desktop_svg = _re.sub(r'<g id="layer-dark-green">.*?</g>\s*<g id="layer-sage">.*?</g>\s*<g id="layer-cream">.*?</g>', "", desktop_svg, flags=_re.S)
+                svg_p.write_text(desktop_svg, encoding="utf-8")
+                base_png = tmp_dir / f"wp-base-{w}x{h}.png"
+                rsvg(svg_p, base_png, w, h)
+                leaf_sz = int(h * 0.44)
+                y_off = -int(h * 0.08)
+                subprocess.run(
+                    [
+                        magick, str(base_png),
+                        "(", str(cutout_3d), "-resize", f"{leaf_sz}x{leaf_sz}", ")",
+                        "-gravity", "center", "-geometry", f"+0{y_off:+d}",
+                        "-compose", "Screen", "-composite",
+                        str(wp_imgs / f"{w}x{h}.png"),
+                    ],
+                    check=True,
+                )
+            else:
+                svg_p.write_text(build_wallpaper_svg(w, h, variant="desktop"), encoding="utf-8")
+                rsvg(svg_p, wp_imgs / f"{w}x{h}.png", w, h)
         (wp_dir / "metadata.json").write_text(
             '{\n'
             '  "KPlugin": {\n'
@@ -1242,14 +1382,34 @@ def main() -> int:
             skip_download=args.skip_font_download,
         )
 
-        # 11. Optional Live ISO BIOS (640x480) & UEFI (800x600) bootloader splashes (100% pure MAZZ OS)
+        # 11. Optional Live ISO BIOS (640x480) & UEFI (800x600) bootloader splashes (100% pure MAZZ OS + 3D Leaf)
         if args.bootloaders_out is not None:
             for sub, w, h in [("isolinux", 640, 480), ("grub-pc", 800, 600)]:
                 bdir = args.bootloaders_out / sub
                 bdir.mkdir(parents=True, exist_ok=True)
                 sp_svg = tmp_dir / f"live-splash-{sub}.svg"
-                sp_svg.write_text(build_wallpaper_svg(w, h, variant="live-splash"), encoding="utf-8")
-                rsvg(sp_svg, bdir / "splash.png", w, h)
+                if cutout_3d.is_file() and magick:
+                    import re as _re
+                    ls_svg = build_wallpaper_svg(w, h, variant="live-splash")
+                    ls_svg = _re.sub(r'<g id="layer-dark-green">.*?</g>\s*<g id="layer-sage">.*?</g>\s*<g id="layer-cream">.*?</g>', "", ls_svg, flags=_re.S)
+                    sp_svg.write_text(ls_svg, encoding="utf-8")
+                    sp_base = tmp_dir / f"live-splash-base-{sub}.png"
+                    rsvg(sp_svg, sp_base, w, h)
+                    lsz = int(h * 0.34)
+                    ly = -int(h * 0.24)
+                    subprocess.run(
+                        [
+                            magick, str(sp_base),
+                            "(", str(cutout_3d), "-resize", f"{lsz}x{lsz}", ")",
+                            "-gravity", "center", "-geometry", f"+0{ly:+d}",
+                            "-compose", "Screen", "-composite",
+                            str(bdir / "splash.png"),
+                        ],
+                        check=True,
+                    )
+                else:
+                    sp_svg.write_text(build_wallpaper_svg(w, h, variant="live-splash"), encoding="utf-8")
+                    rsvg(sp_svg, bdir / "splash.png", w, h)
 
     ply_bytes = sum(p.stat().st_size for p in (out / "usr/share/plymouth/themes/mazz-germination").rglob("*") if p.is_file())
     print(f"OK — mazz-artwork genere dans {out} (Plymouth 72 frames = {ply_bytes / 1048576:.2f} MiB)")
