@@ -92,8 +92,9 @@ def run_ocr(img: Path) -> str:
 
 def main() -> int:
     # Wait for plasmashell to finish initial rendering
-    time.sleep(14)
+    time.sleep(12)
     out = mount_qa_disk()
+    (out / "STARTED.txt").write_text(f"QA started DISPLAY={os.environ.get('DISPLAY')} USER={os.environ.get('USER')}\n", encoding="utf-8")
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)
 

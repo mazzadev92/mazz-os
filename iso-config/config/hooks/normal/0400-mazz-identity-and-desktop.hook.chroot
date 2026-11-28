@@ -7,30 +7,49 @@ echo "=== [HOOK 0400] Intégration identité MAZZ SEED, curation & optimisation 
 chmod 755 /usr/bin/mazz-install /usr/share/calamares/helpers/calamares-dpkg-unsafe-io || true
 
 # 2. Thème SDDM MAZZ Obsidian + curseur maison + locale FR garantie (Avenant 4)
-mkdir -p /etc/sddm.conf.d /etc/systemd/system/sddm.service.d
+mkdir -p /etc/sddm.conf.d /etc/systemd/system/sddm.service.d /var/lib/sddm
 cat > /etc/sddm.conf.d/20-mazz-theme.conf <<'EOF'
 [Theme]
 Current=mazz-obsidian
 CursorTheme=MazzObsidian-Cursors
+CursorSize=24
 Font=Instrument Sans,10,-1,5,400,0,0,0,0,0
 EOF
 
+# Enregistre le curseur maison MazzObsidian-Cursors comme thème X11/SDDM par défaut
+if [ -f /usr/share/icons/MazzObsidian-Cursors/index.theme ]; then
+  mkdir -p /usr/share/icons/default /etc/alternatives
+  ln -sf /usr/share/icons/MazzObsidian-Cursors/index.theme /etc/alternatives/x-cursor-theme
+  ln -sf /etc/alternatives/x-cursor-theme /usr/share/icons/default/index.theme
+fi
+
 cat > /etc/systemd/system/sddm.service.d/10-mazz-locale.conf <<'EOF'
+[Unit]
+After=live-config.service
+
 [Service]
 Environment=LANG=fr_FR.UTF-8
 Environment=LC_TIME=fr_FR.UTF-8
 Environment=LC_MESSAGES=fr_FR.UTF-8
 EOF
 
+# Session par défaut Live : X11 (compatible VirtualBox sans 3D et QEMU -vga std)
+cat > /var/lib/sddm/state.conf <<'EOF'
+[Last]
+Session=/usr/share/xsessions/plasmax11.desktop
+User=mazz
+EOF
+chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
+
 # Corrige le bug Debian live-config 0085-sddm (écrivait Session=plasma.desktop dans /etc/sddm.conf
-# au lieu de plasmax11.desktop et écrasait /etc/sddm.conf.d/)
+# au lieu de plasmax11 et ignorait /proc/cmdline si LIVE_CONFIG_CMDLINE était vide)
 if [ -f /usr/lib/live/config/0085-sddm ]; then
   cat > /usr/lib/live/config/0085-sddm <<'LCEOF'
 #!/bin/sh
-. /usr/lib/live/config.sh
+CMDLINE="$(cat /proc/cmdline 2>/dev/null || true)"
 LIVE_CONFIG_NOAUTOLOGIN="false"
 LIVE_USERNAME="mazz"
-for _PARAMETER in ${LIVE_CONFIG_CMDLINE}; do
+for _PARAMETER in ${CMDLINE}; do
   case "${_PARAMETER}" in
     live-config.noautologin|noautologin|live-config.nox11autologin|nox11autologin)
       LIVE_CONFIG_NOAUTOLOGIN="true"
@@ -41,35 +60,38 @@ for _PARAMETER in ${LIVE_CONFIG_CMDLINE}; do
   esac
 done
 mkdir -p /etc/sddm.conf.d
+rm -f /etc/sddm.conf
 if [ "${LIVE_CONFIG_NOAUTOLOGIN}" = "true" ]; then
-  rm -f /etc/sddm.conf /etc/sddm.conf.d/10-mazz-live-autologin.conf
+  rm -f /etc/sddm.conf.d/10-mazz-live-autologin.conf
 else
-  LIVE_SESS="plasmax11.desktop"
-  [ -f /usr/share/xsessions/plasmax11.desktop ] || LIVE_SESS="plasma.desktop"
+  LIVE_SESS="plasmax11"
+  [ -f /usr/share/xsessions/plasmax11.desktop ] || LIVE_SESS="plasma"
   cat > /etc/sddm.conf.d/10-mazz-live-autologin.conf <<EOF
 [Autologin]
 User=${LIVE_USERNAME}
 Session=${LIVE_SESS}
+Relogin=false
 
 [General]
 DisplayServer=x11
 Numlock=on
 EOF
 fi
+mkdir -p /var/lib/live/config
 touch /var/lib/live/config/xinit /var/lib/live/config/sddm
 LCEOF
   chmod 755 /usr/lib/live/config/0085-sddm
 fi
 
-# Renomme proprement les entrées de session SDDM (zéro « Plasma » / « KDE » dans la pilule)
+# Renomme proprement les entrées de session SDDM (supprime toutes les traductions upstream "Plasma")
 if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
+  sed -i '/^Name\[/d; /^Comment\[/d' /usr/share/xsessions/plasmax11.desktop
   sed -i 's/^Name=.*/Name=MAZZ Desktop (X11)/' /usr/share/xsessions/plasmax11.desktop
-  sed -i 's/^Name\[fr\]=.*/Name[fr]=MAZZ Desktop (X11)/' /usr/share/xsessions/plasmax11.desktop
   sed -i 's/^Comment=.*/Comment=MAZZ OS X11 Session/' /usr/share/xsessions/plasmax11.desktop
 fi
 if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
+  sed -i '/^Name\[/d; /^Comment\[/d' /usr/share/wayland-sessions/plasma.desktop
   sed -i 's/^Name=.*/Name=MAZZ Desktop (Wayland)/' /usr/share/wayland-sessions/plasma.desktop
-  sed -i 's/^Name\[fr\]=.*/Name[fr]=MAZZ Desktop (Wayland)/' /usr/share/wayland-sessions/plasma.desktop
   sed -i 's/^Comment=.*/Comment=MAZZ OS Wayland Session/' /usr/share/wayland-sessions/plasma.desktop
 fi
 

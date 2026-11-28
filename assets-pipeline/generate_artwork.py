@@ -830,14 +830,17 @@ Rectangle {
     }
 
     function currentSessionName() {
-        if (!sessionModel || sessionModel.count <= 0) return "MAZZ Desktop"
+        if (!sessionModel || sessionModel.count <= 0) return "MAZZ Desktop (X11)"
         var idx = sessionModel.index(root.sessionIndex, 0)
-        // Role 258 (NameRole) / 0 (DisplayRole) returns display name; avoid 257 (FileRole path)
-        var raw = sessionModel.data(idx, 258) || sessionModel.data(idx, 0) || "MAZZ Desktop"
-        var s = String(raw)
+        // Prefer DisplayRole (0) / NameRole (258); normalize any raw desktop filename
+        var raw = sessionModel.data(idx, 0) || sessionModel.data(idx, 258) || "MAZZ Desktop"
+        var s = String(raw).trim()
         if (s.indexOf("/") !== -1) {
-            s = s.substring(s.lastIndexOf("/") + 1).replace(/\\.desktop$/i, "")
+            s = s.substring(s.lastIndexOf("/") + 1).replace(/\.desktop$/i, "")
         }
+        var low = s.toLowerCase()
+        if (low === "plasmax11" || low.indexOf("x11") !== -1) return "MAZZ Desktop (X11)"
+        if (low === "plasma" || low.indexOf("wayland") !== -1) return "MAZZ Desktop (Wayland)"
         return s
     }
 

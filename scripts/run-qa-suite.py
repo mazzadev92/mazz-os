@@ -105,8 +105,8 @@ def run_qa_vm(iso_path: Path, out_dir: Path, timeout_s: int, memory_mb: int, cpu
                 time.sleep(0.2)
             qmp = smoke.QmpClient(qmp_sock)
 
-            # Capture UEFI GRUB bootloader cleanly
-            time.sleep(8 if has_kvm else 18)
+            # Capture UEFI GRUB bootloader cleanly before its 8s timeout expires
+            time.sleep(4 if has_kvm else 8)
             f_boot = qmp.screendump(tmp / "t0-grub.ppm")
             smoke.write_png(out_dir / "t0-uefi-grub.png", *f_boot)
             transitions["uefi_grub"] = smoke.analyze_frame(*f_boot)
@@ -117,19 +117,39 @@ def run_qa_vm(iso_path: Path, out_dir: Path, timeout_s: int, memory_mb: int, cpu
             start = time.monotonic()
 
             # Capture Plymouth 3D transition frame
-            time.sleep(12 if has_kvm else 45)
+            time.sleep(10 if has_kvm else 35)
             if proc.poll() is None:
                 f_ply = qmp.screendump(tmp / "t1-plymouth.ppm")
                 smoke.write_png(out_dir / "t1-plymouth.png", *f_ply)
                 transitions["plymouth"] = smoke.analyze_frame(*f_ply)
                 print(f"[QA-VM] t1 Plymouth: {transitions['plymouth']}")
 
-            # Wait until guest finishes QA suite & powers off cleanly
+            # Wait until guest finishes QA suite & powers off cleanly.
+            # Belt-and-suspenders: if the guest stops at SDDM login screen (not yet auto-logged-in),
+            # capture it AND type the live password ('live' + Enter — identical keys on FR/EN!) via QMP!
+            sddm_login_attempted = False
+            last_f = None
             while time.monotonic() - start < timeout_s:
                 if proc.poll() is not None:
                     print(f"[QA-VM] VM arretee proprement en {int(time.monotonic() - start)}s (code={proc.returncode})")
                     break
-                time.sleep(10)
+                time.sleep(15)
+                elapsed = int(time.monotonic() - start)
+                if not sddm_login_attempted and elapsed >= (40 if has_kvm else 140):
+                    cur_f = qmp.screendump(tmp / f"poll-{elapsed}.ppm")
+                    st = smoke.analyze_frame(*cur_f)
+                    if st["width"] >= 800 and st["non_black_pct"] >= 50.0 and last_f is not None:
+                        diff = smoke.diff_frames(last_f, cur_f)
+                        if diff <= 1.0:
+                            smoke.write_png(out_dir / "t1b-prelogin-or-desktop.png", *cur_f)
+                            transitions["prelogin_or_desktop"] = st
+                            print(f"[QA-VM] Ecran stable a t=+{elapsed}s (luma={st['mean_luma']}, colors={st['quantized_colors']}) -> envoi mot de passe live par securite...")
+                            # If already on desktop, typing into empty desktop is harmless; if on SDDM password field, logs right in!
+                            for k in ("l", "i", "v", "e", "ret"):
+                                qmp.send_key(k)
+                                time.sleep(0.15)
+                            sddm_login_attempted = True
+                    last_f = cur_f
 
             if proc.poll() is None:
                 print("[QA-VM] Timeout atteint, capture finale QMP avant arret...")

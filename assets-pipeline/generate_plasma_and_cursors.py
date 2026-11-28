@@ -277,17 +277,6 @@ def generate_cursors(icons_root: Path, tmp_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    # Set system-wide X11/Wayland default cursor fallback
-    default_dir = icons_root / "default"
-    default_dir.mkdir(parents=True, exist_ok=True)
-    (default_dir / "index.theme").write_text(
-        "[Icon Theme]\n"
-        "Name=Default\n"
-        "Comment=MAZZ OS Default Cursor Theme\n"
-        "Inherits=MazzObsidian-Cursors\n",
-        encoding="utf-8",
-    )
-
 
 # ---------------------------------------------------------------------------
 # Layer 2 — Bespoke Plasma 6 SVG Desktop Theme (MazzObsidian)

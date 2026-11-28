@@ -223,6 +223,8 @@ hidden:
   - "org.kde.discover.apt.urlhandler.desktop"
   - "org.kde.mobile.plasmasettings.desktop"
   - "org.kde.systemsettings.desktop"
+  - "kdesystemsettings.desktop"
+  - "org.kde.drkonqi.coredump.gui.desktop"
   - "kvantummanager.desktop"
   - "system-config-printer.desktop"
   - "vim.desktop"
