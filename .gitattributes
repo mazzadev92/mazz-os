@@ -1,0 +1,65 @@
+# MAZZ OS — Contrôle strict des fins de ligne (Windows host -> WSL2 / CI Linux)
+* text=auto
+
+# Scripts, CI, Makefiles et configurations Linux : LF strict obligatoire
+*.sh text eol=lf
+*.bash text eol=lf
+*.zsh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.ini text eol=lf
+*.conf text eol=lf
+*.cfg text eol=lf
+*.list text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
+*.desktop text eol=lf
+*.qml text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
+*.md text eol=lf
+Makefile text eol=lf
+*.mk text eol=lf
+Dockerfile text eol=lf
+Containerfile text eol=lf
+
+# Fichiers live-build, hooks, packaging Debian et Labs : LF strict obligatoire
+iso-config/** text eol=lf
+packages/** text eol=lf
+labs/** text eol=lf
+scripts/** text eol=lf
+assets-pipeline/** text eol=lf
+.github/** text eol=lf
+*.chroot text eol=lf
+*.binary text eol=lf
+*.hook text eol=lf
+control text eol=lf
+rules text eol=lf
+changelog text eol=lf
+postinst text eol=lf
+prerm text eol=lf
+postrm text eol=lf
+
+# Scripts PowerShell Windows
+*.ps1 text eol=crlf
+
+# Binaires
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.ogg binary
+*.mp4 binary
+*.glb binary
+*.deb binary
+*.iso binary
