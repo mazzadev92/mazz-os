@@ -131,11 +131,19 @@ def run_qa_vm(iso_path: Path, out_dir: Path, timeout_s: int, memory_mb: int, cpu
             last_f = None
             while time.monotonic() - start < timeout_s:
                 if proc.poll() is not None:
-                    print(f"[QA-VM] VM arretee proprement en {int(time.monotonic() - start)}s (code={proc.returncode})")
+                    print(f"[QA-VM] VM arretee proprement en {int(time.monotonic() - start)}s (code={proc.returncode})", flush=True)
                     break
                 time.sleep(20)
+                if proc.poll() is not None:
+                    print(f"[QA-VM] VM arretee proprement en {int(time.monotonic() - start)}s (code={proc.returncode})", flush=True)
+                    break
                 elapsed = int(time.monotonic() - start)
-                cur_f = qmp.screendump(tmp / f"poll-{elapsed}.ppm")
+                try:
+                    cur_f = qmp.screendump(tmp / f"poll-{elapsed}.ppm")
+                except (BrokenPipeError, ConnectionResetError, EOFError, OSError, RuntimeError):
+                    print(f"[QA-VM] Canal QMP ferme (extinction VM en cours a t=+{elapsed}s)", flush=True)
+                    proc.wait(timeout=30)
+                    break
                 st = smoke.analyze_frame(*cur_f)
                 diff = smoke.diff_frames(last_f, cur_f) if last_f is not None else 100.0
                 print(f"[QA-VM] t=+{elapsed}s | {st['width']}x{st['height']} luma={st['mean_luma']} colors={st['quantized_colors']} diff={diff}%", flush=True)
@@ -144,9 +152,12 @@ def run_qa_vm(iso_path: Path, out_dir: Path, timeout_s: int, memory_mb: int, cpu
                         smoke.write_png(out_dir / "t1b-prelogin-or-desktop.png", *cur_f)
                         transitions["prelogin_or_desktop"] = st
                         print(f"[QA-VM] Ecran stable a t=+{elapsed}s -> envoi mot de passe live par securite...", flush=True)
-                        for k in ("l", "i", "v", "e", "ret"):
-                            qmp.send_key(k)
-                            time.sleep(0.18)
+                        try:
+                            for k in ("l", "i", "v", "e", "ret"):
+                                qmp.send_key(k)
+                                time.sleep(0.18)
+                        except (BrokenPipeError, ConnectionResetError, EOFError, OSError):
+                            break
                         sddm_login_attempted = True
                 last_f = cur_f
 
