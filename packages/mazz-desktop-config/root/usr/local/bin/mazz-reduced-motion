@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Bascule unique "Mouvement réduit" MAZZ OS (coupe animations & boucles continues)
+CURRENT=$(kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 2>/dev/null || echo "0.5")
+
+if [[ "${1:-toggle}" == "on" ]] || [[ "${1:-toggle}" == "toggle" && "$CURRENT" != "0" ]]; then
+  kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "0"
+  kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "false"
+  kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled "false"
+  kwriteconfig6 --file kwinrc --group Plugins --key slideEnabled "false"
+  echo "Mouvement reduit : ACTIVE (AnimationDurationFactor=0)"
+else
+  VIRT=$(systemd-detect-virt 2>/dev/null || echo "none")
+  if [[ "$VIRT" != "none" ]]; then
+    FACTOR="0.25"
+  else
+    FACTOR="0.5"
+  fi
+  kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$FACTOR"
+  kwriteconfig6 --file kwinrc --group Plugins --key slideEnabled "true"
+  echo "Mouvement reduit : DESACTIVE (AnimationDurationFactor=${FACTOR}, virt=${VIRT})"
+fi
+
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true

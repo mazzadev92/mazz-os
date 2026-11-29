@@ -26,6 +26,9 @@ iso-config/chroot/
 iso-config/binary/
 iso-config/local/
 iso-config/.build/
+iso-config/config/bootloaders/isolinux/splash.png
+iso-config/config/bootloaders/grub-pc/splash.png
+iso-config/config/bootloaders/grub-efi/
 __pycache__/
 *.py[cod]
 .venv/

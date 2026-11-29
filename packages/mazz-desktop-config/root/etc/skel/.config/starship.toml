@@ -1,0 +1,35 @@
+# MAZZ OS — Starship Prompt (Obsidian / Sage / Champagne / Copper)
+add_newline = false
+format = """
+[◈](fg:#C9A57A) $directory$git_branch$git_status$python$rust$container
+$character"""
+
+[character]
+success_symbol = "[❯](bold #C9A57A)"
+error_symbol = "[❯](bold #A87D54)"
+
+[directory]
+style = "bold #94B89A"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = " "
+style = "bold #C9A57A"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "#A87D54"
+format = "([$all_status$ahead_behind]($style) )"
+
+[python]
+style = "#6B8F7A"
+format = "[py:$version]($style) "
+
+[rust]
+style = "#D8CAB7"
+format = "[rs:$version]($style) "
+
+[container]
+style = "bold #C9A57A"
+format = "[$symbol$name]($style) "

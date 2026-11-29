@@ -5,6 +5,8 @@ linux-image-amd64
 live-boot
 live-config
 live-config-systemd
+live-tools
+user-setup
 systemd-sysv
 initramfs-tools
 plymouth
@@ -64,9 +66,15 @@ firmware-intel-sound
 intel-microcode
 amd64-microcode
 
-# Installeur Calamares, Btrfs, Snapper, LUKS2 & bootloaders EFI/BIOS
+# Installeur Calamares (100 % autonome MAZZ, sans calamares-settings-debian), Btrfs, Snapper, LUKS2 & bootloaders EFI/BIOS
 calamares
-calamares-settings-debian
+rsync
+keyutils
+pkexec
+libglib2.0-bin
+dconf-gsettings-backend
+qml6-module-qtquick
+qml6-module-qtquick-window
 btrfs-progs
 snapper
 inotify-tools

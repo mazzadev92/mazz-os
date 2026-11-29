@@ -1,0 +1,29 @@
+[General]
+ColorScheme=MazzObsidian
+Name=MAZZ Obsidian
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0
+font=Instrument Sans,10,-1,5,400,0,0,0,0,0
+menuFont=Instrument Sans,10,-1,5,400,0,0,0,0,0
+smallestReadableFont=Instrument Sans,8,-1,5,400,0,0,0,0,0
+toolBarFont=Instrument Sans,10,-1,5,400,0,0,0,0,0
+
+[Icons]
+Theme=mazz-obsidian
+
+[KDE]
+AnimationDurationFactor=0.5
+LookAndFeelPackage=org.mazz.os.desktop
+SingleClick=false
+widgetStyle=kvantum
+
+[Sounds]
+Theme=mazz
+
+[WM]
+activeBackground=13,19,15
+activeBlend=201,165,122
+activeFont=Instrument Sans,10,-1,5,600,0,0,0,0,0
+activeForeground=253,252,246
+inactiveBackground=9,13,10
+inactiveBlend=29,42,34
+inactiveForeground=107,143,122

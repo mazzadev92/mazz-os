@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MAZZ OS — Mentions légales et licences</title>
+<style>
+  :root {
+    --bg: #090D0A; --raised: #0D130F; --surface: #121714; --border: #1D2A22;
+    --sage: #94B89A; --eucalyptus: #6B8F7A; --champagne: #C9A57A;
+    --stone: #D8CAB7; --ivory: #FDFCF6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ivory); font-family: "Instrument Sans", sans-serif; line-height: 1.55; }
+  main { max-width: 860px; margin: 32px auto; padding: 0 24px; }
+  header { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  header img { width: 48px; height: 48px; }
+  h1 { font-family: "Unbounded", sans-serif; font-weight: 300; margin: 0; font-size: 22px; }
+  .tag { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--champagne); letter-spacing: 2px; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-top: 16px; }
+  h2 { font-family: "Sora", sans-serif; font-size: 15px; color: var(--champagne); margin: 0 0 8px; font-weight: 500; }
+  p, li { color: var(--stone); font-size: 13px; }
+  ul { padding-left: 20px; margin: 8px 0 0; }
+  code { font-family: "JetBrains Mono", monospace; background: var(--raised); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; color: var(--sage); font-size: 12px; }
+  a { color: var(--champagne); text-decoration: none; border-bottom: 1px solid var(--border); }
+  a:hover, a:focus-visible { color: var(--ivory); border-bottom-color: var(--champagne); outline: 2px solid var(--champagne); outline-offset: 2px; }
+  footer { margin-top: 24px; color: var(--eucalyptus); font-family: "JetBrains Mono", monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="file:///usr/share/pixmaps/mazz/bioforge-leaf.png" alt="MAZZ OS">
+    <div>
+      <div class="tag">MAZZ ÆNGENIUM // TRANSPARENCE &amp; LICENCES</div>
+      <h1>Mentions légales et licences</h1>
+    </div>
+  </header>
+
+  <section>
+    <h2>Socle système et attributions</h2>
+    <p><strong>MAZZ OS</strong> est une distribution libre développée par <strong>MAZZ ÆNGENIUM</strong>. Elle est basée sur <strong>Debian GNU/Linux 13 (« Trixie »)</strong>, le noyau <strong>Linux 6.12 LTS</strong> et l'environnement de bureau <strong>KDE Plasma 6.3</strong>.</p>
+    <p>MAZZ OS est un projet indépendant et n'est ni affilié, ni approuvé, ni sponsorisé par le projet Debian, Software in the Public Interest, Inc. ou KDE e.V. Les marques « Debian », « KDE », « Plasma » et « Linux » appartiennent à leurs détenteurs respectifs.</p>
+  </section>
+
+  <section>
+    <h2>Licences des composants</h2>
+    <ul>
+      <li><strong>Noyau Linux &amp; outils système GNU/Debian :</strong> licences GPL-2.0, GPL-3.0, LGPL, BSD, MIT et Apache-2.0 (textes complets dans <code>/usr/share/doc/*/copyright</code>).</li>
+      <li><strong>Environnement KDE Plasma 6.3 &amp; Qt 6 :</strong> licences GPL-2.0 / GPL-3.0 / LGPL-3.0.</li>
+      <li><strong>Installeur Calamares, Snapper, grub-btrfs :</strong> licences GPL-3.0 / GPL-2.0.</li>
+      <li><strong>Polices typographiques :</strong> <em>Unbounded</em>, <em>Instrument Sans</em>, <em>Sora</em> et <em>JetBrains Mono</em> distribuées sous <strong>SIL Open Font License 1.1 (OFL-1.1)</strong> (<code>/usr/share/doc/mazz-artwork/</code>).</li>
+      <li><strong>Icônes héritées Papirus-Dark :</strong> GPL-3.0 ; identité MAZZ Obsidian et scripts MAZZ OS : GPL-3.0-or-later / MIT.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="file:///usr/share/mazz-os/welcome/index.html">← Retour à l'écran de bienvenue</a>
+  </footer>
+</main>
+</body>
+</html>

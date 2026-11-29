@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install MAZZ OS
+Name[fr]=Installer MAZZ OS
+GenericName=System Installer
+GenericName[fr]=Installeur système
+Comment=Install MAZZ OS on this computer (Btrfs, Snapper, LUKS2)
+Comment[fr]=Installer MAZZ OS sur cet ordinateur (Btrfs, Snapper, LUKS2)
+Exec=/usr/bin/mazz-install
+Icon=mazz-os
+Terminal=false
+Categories=System;
+StartupNotify=true

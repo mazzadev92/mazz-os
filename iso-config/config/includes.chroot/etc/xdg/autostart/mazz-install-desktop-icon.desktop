@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=MAZZ OS Live Installer Shortcut
+Exec=/bin/sh -c 'if [ -d "$HOME/Desktop" ] && [ -f /usr/share/applications/mazz-install.desktop ] && [ ! -f "$HOME/Desktop/mazz-install.desktop" ]; then cp /usr/share/applications/mazz-install.desktop "$HOME/Desktop/mazz-install.desktop" && chmod +x "$HOME/Desktop/mazz-install.desktop"; fi'
+OnlyShowIn=KDE;
+NoDisplay=true

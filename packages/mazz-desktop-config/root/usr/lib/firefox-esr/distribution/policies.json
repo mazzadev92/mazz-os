@@ -1,0 +1,56 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableFirefoxAccounts": false,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "file:///usr/share/mazz-os/welcome/index.html",
+    "OverridePostUpdatePage": "",
+    "Homepage": {
+      "URL": "file:///usr/share/mazz-os/welcome/index.html",
+      "StartPage": "homepage"
+    },
+    "FirefoxHome": {
+      "Search": true,
+      "TopSites": false,
+      "SponsoredTopSites": false,
+      "Highlights": false,
+      "Pocket": false,
+      "SponsoredPocket": false,
+      "Snippets": false
+    },
+    "Preferences": {
+      "ui.systemUsesDarkTheme": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "layout.css.prefers-color-scheme.content-override": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "browser.theme.content-theme": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "browser.theme.toolbar-theme": {
+        "Value": 0,
+        "Status": "default"
+      }
+    },
+    "Bookmarks": [
+      {
+        "Title": "Bienvenue sur MAZZ OS",
+        "URL": "file:///usr/share/mazz-os/welcome/index.html",
+        "Placement": "toolbar",
+        "Folder": "MAZZ OS"
+      },
+      {
+        "Title": "Mentions légales et licences",
+        "URL": "file:///usr/share/mazz-os/legal/index.html",
+        "Placement": "toolbar",
+        "Folder": "MAZZ OS"
+      }
+    ]
+  }
+}

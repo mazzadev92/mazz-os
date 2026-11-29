@@ -1,0 +1,231 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== [HOOK 0400] Intégration identité MAZZ SEED, curation & optimisation (Avenants 2, 3, 4) ==="
+
+# 1. Permissions scripts Calamares autonomes (zéro calamares-settings-debian)
+chmod 755 /usr/bin/mazz-install /usr/share/calamares/helpers/calamares-dpkg-unsafe-io || true
+
+# 2. Thème SDDM MAZZ Obsidian + curseur maison + locale FR garantie (Avenant 4)
+mkdir -p /etc/sddm.conf.d /etc/systemd/system/sddm.service.d /var/lib/sddm
+cat > /etc/sddm.conf.d/20-mazz-theme.conf <<'EOF'
+[Theme]
+Current=mazz-obsidian
+CursorTheme=MazzObsidian-Cursors
+CursorSize=24
+Font=Instrument Sans,10,-1,5,400,0,0,0,0,0
+EOF
+
+# Enregistre le curseur maison MazzObsidian-Cursors comme thème X11/SDDM par défaut
+if [ -f /usr/share/icons/MazzObsidian-Cursors/index.theme ]; then
+  mkdir -p /usr/share/icons/default /etc/alternatives
+  ln -sf /usr/share/icons/MazzObsidian-Cursors/index.theme /etc/alternatives/x-cursor-theme
+  ln -sf /etc/alternatives/x-cursor-theme /usr/share/icons/default/index.theme
+fi
+
+cat > /etc/systemd/system/sddm.service.d/10-mazz-locale.conf <<'EOF'
+[Unit]
+After=live-config.service
+
+[Service]
+Environment=LANG=fr_FR.UTF-8
+Environment=LC_TIME=fr_FR.UTF-8
+Environment=LC_MESSAGES=fr_FR.UTF-8
+EOF
+
+# Session par défaut Live : X11 (compatible VirtualBox sans 3D et QEMU -vga std)
+cat > /var/lib/sddm/state.conf <<'EOF'
+[Last]
+Session=/usr/share/xsessions/plasmax11.desktop
+User=mazz
+EOF
+chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
+
+# Corrige le bug Debian live-config 0085-sddm (écrivait Session=plasma.desktop dans /etc/sddm.conf
+# au lieu de plasmax11 et ignorait /proc/cmdline si LIVE_CONFIG_CMDLINE était vide)
+if [ -f /usr/lib/live/config/0085-sddm ]; then
+  cat > /usr/lib/live/config/0085-sddm <<'LCEOF'
+#!/bin/sh
+CMDLINE="$(cat /proc/cmdline 2>/dev/null || true)"
+LIVE_CONFIG_NOAUTOLOGIN="false"
+LIVE_USERNAME="mazz"
+for _PARAMETER in ${CMDLINE}; do
+  case "${_PARAMETER}" in
+    live-config.noautologin|noautologin|live-config.nox11autologin|nox11autologin)
+      LIVE_CONFIG_NOAUTOLOGIN="true"
+      ;;
+    live-config.username=*|username=*)
+      LIVE_USERNAME="${_PARAMETER#*username=}"
+      ;;
+  esac
+done
+mkdir -p /etc/sddm.conf.d
+rm -f /etc/sddm.conf
+if [ "${LIVE_CONFIG_NOAUTOLOGIN}" = "true" ]; then
+  rm -f /etc/sddm.conf.d/10-mazz-live-autologin.conf
+else
+  LIVE_SESS="plasmax11"
+  [ -f /usr/share/xsessions/plasmax11.desktop ] || LIVE_SESS="plasma"
+  cat > /etc/sddm.conf.d/10-mazz-live-autologin.conf <<EOF
+[Autologin]
+User=${LIVE_USERNAME}
+Session=${LIVE_SESS}
+Relogin=false
+
+[General]
+DisplayServer=x11
+Numlock=on
+EOF
+fi
+mkdir -p /var/lib/live/config
+touch /var/lib/live/config/xinit /var/lib/live/config/sddm
+LCEOF
+  chmod 755 /usr/lib/live/config/0085-sddm
+fi
+
+# Renomme proprement les entrées de session SDDM (supprime toutes les traductions upstream "Plasma")
+if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
+  sed -i '/^Name\[/d; /^Comment\[/d' /usr/share/xsessions/plasmax11.desktop
+  sed -i 's/^Name=.*/Name=MAZZ Desktop (X11)/' /usr/share/xsessions/plasmax11.desktop
+  sed -i 's/^Comment=.*/Comment=MAZZ OS X11 Session/' /usr/share/xsessions/plasmax11.desktop
+fi
+if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
+  sed -i '/^Name\[/d; /^Comment\[/d' /usr/share/wayland-sessions/plasma.desktop
+  sed -i 's/^Name=.*/Name=MAZZ Desktop (Wayland)/' /usr/share/wayland-sessions/plasma.desktop
+  sed -i 's/^Comment=.*/Comment=MAZZ OS Wayland Session/' /usr/share/wayland-sessions/plasma.desktop
+fi
+
+# 3. Thème GRUB2 MAZZ OS & démarrage silencieux sans scintillement (Avenant 4, Section 5)
+mkdir -p /etc/default/grub.d
+cat > /etc/default/grub.d/50-mazz-os.cfg <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=2
+GRUB_RECORDFAIL_TIMEOUT=5
+GRUB_DISTRIBUTOR="MAZZ OS"
+GRUB_THEME="/boot/grub/themes/mazz/theme.txt"
+GRUB_GFXMODE="1920x1200,1920x1080,1280x800,auto"
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=false
+EOF
+
+# KMS précoce dans l'initramfs pour enchaînement GRUB -> Plymouth sans changement de mode
+if [ -f /etc/initramfs-tools/modules ]; then
+  grep -qxF "drm_kms_helper" /etc/initramfs-tools/modules || echo "drm_kms_helper" >> /etc/initramfs-tools/modules
+fi
+
+# 4. Identité système 100 % MAZZ OS visible (conserve ID_LIKE=debian, VERSION_CODENAME=trixie et /etc/debian_version)
+# Avatar utilisateur par défaut : monogramme hexagonal MAZZ (zéro pastille initiale violette générique)
+if [ -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png ]; then
+  cp -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png /etc/skel/.face.icon
+  cp -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png /etc/skel/.face
+  chmod 644 /etc/skel/.face.icon /etc/skel/.face
+fi
+
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="MAZZ OS"
+NAME="MAZZ OS"
+VERSION_ID="0.1"
+VERSION="0.1"
+VERSION_CODENAME=trixie
+ID=mazz
+ID_LIKE=debian
+LOGO=mazz-os
+HOME_URL="https://mazz-aengenium.mazz.workers.dev"
+SUPPORT_URL="https://github.com/mazzadev92/mazz-os"
+BUG_REPORT_URL="https://github.com/mazzadev92/mazz-os/issues"
+EOF
+
+printf "MAZZ OS — Engineering Tomorrow (\\\\l)\n\n" > /etc/issue
+printf "MAZZ OS — Engineering Tomorrow\n" > /etc/issue.net
+printf "MAZZ OS // Engineering Tomorrow\n" > /etc/motd
+
+# Supprime tout résidu Debian éventuel
+rm -rf /etc/calamares/branding/debian /usr/share/desktop-base /usr/share/images/desktop-base
+rm -f /usr/share/pixmaps/install-debian.png /usr/share/applications/calamares-install-debian.desktop
+
+# 5. Zsh par défaut pour les nouveaux utilisateurs
+if [ -x /usr/bin/zsh ]; then
+  sed -i 's|^#\?SHELL=.*|SHELL=/usr/bin/zsh|' /etc/default/useradd || true
+  if [ -f /etc/adduser.conf ]; then
+    sed -i 's|^#\?DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/adduser.conf || true
+  fi
+fi
+
+# 6. Mises à jour de sécurité automatiques uniquement (unattended-upgrades)
+mkdir -p /etc/apt/apt.conf.d
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+
+cat > /etc/apt/apt.conf.d/50unattended-upgrades <<'EOF'
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+EOF
+
+# 7. Flatpak + Flathub préconfiguré
+if command -v flatpak >/dev/null 2>&1; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+fi
+
+# 8. Optimisation des services au démarrage (Avenant 4, Section 7)
+# - Bluetooth conditionnel : actif automatiquement dès qu'un adaptateur est détecté, 0 ms/RAM sans matériel
+mkdir -p /etc/systemd/system/bluetooth.service.d
+cat > /etc/systemd/system/bluetooth.service.d/10-mazz-hw-cond.conf <<'EOF'
+[Unit]
+ConditionPathIsDirectory=/sys/class/bluetooth
+EOF
+systemctl enable bluetooth.service || true
+
+# - CUPS en activation socket/path à la demande (impression 100 % fonctionnelle, 0 coût au repos sans imprimante)
+systemctl disable cups.service 2>/dev/null || true
+systemctl enable cups.socket cups.path 2>/dev/null || true
+
+# - Désactive les démons inutiles au démarrage s'ils existent (sans bloquer une réactivation manuelle)
+for svc in ModemManager.service cups-browsed.service avahi-daemon.service; do
+  systemctl disable "$svc" 2>/dev/null || true
+done
+systemctl enable packagekit.service || true
+
+# - Épure les autostart superflus
+for auto in /etc/xdg/autostart/geoclue-demo-agent.desktop /etc/xdg/autostart/org.kde.plasma-welcome.desktop; do
+  if [ -f "$auto" ]; then
+    grep -q "^Hidden=" "$auto" && sed -i 's/^Hidden=.*/Hidden=true/' "$auto" || echo "Hidden=true" >> "$auto"
+  fi
+done
+
+# 9. KWallet déverrouillé automatiquement à la connexion SDDM (PAM)
+if [ -f /etc/pam.d/sddm ] && ! grep -q "pam_kwallet5.so" /etc/pam.d/sddm; then
+  printf "\n-auth    optional pam_kwallet5.so\n-session optional pam_kwallet5.so auto_start\n" >> /etc/pam.d/sddm
+fi
+
+# 10. Curation complète du menu d'applications (Avenant 4, Section 4)
+if [ -x /usr/share/mazz-os/apply-app-curation.py ] && [ -f /usr/share/mazz-os/app-curation.yml ]; then
+  python3 /usr/share/mazz-os/apply-app-curation.py --root / --config /usr/share/mazz-os/app-curation.yml
+fi
+
+# 11. Plymouth germination + extinction (3D Bioforge Leaf) & initramfs
+if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/mazz-germination ]; then
+  plymouth-set-default-theme mazz-germination || true
+  update-initramfs -u || true
+fi
+
+# 12. Page de bienvenue sobre 1re connexion (sans aucun écran KDE Welcome)
+cat > /usr/local/bin/mazz-first-welcome <<'EOF'
+#!/bin/sh
+FLAG="$HOME/.config/mazz-welcome-shown"
+if [ ! -f "$FLAG" ]; then
+  mkdir -p "$HOME/.config"
+  touch "$FLAG"
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open /usr/share/mazz-os/welcome/index.html &
+  fi
+fi
+EOF
+chmod 755 /usr/local/bin/mazz-first-welcome

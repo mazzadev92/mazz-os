@@ -5,9 +5,20 @@ echo "=== MAZZ OS — Post-installation Calamares ==="
 
 # 1. Nettoyage de l'environnement Live (icône installeur, pin build-only, pool GRUB temporaire)
 rm -f /etc/apt/preferences.d/99-mazz-iso-build-only.pref
-rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop /etc/xdg/autostart/mazz-install-desktop-icon.desktop
+rm -f /usr/share/applications/mazz-install.desktop /usr/bin/mazz-install
+rm -f /home/*/Desktop/mazz-install.desktop
 rm -rf /var/cache/mazz-local-repo
-rm -f /etc/sddm.conf.d/10-mazz-live-autologin.conf
+rm -f /etc/sddm.conf.d/10-mazz-live-autologin.conf /etc/sddm.conf
+
+# Réactive le verrouillage d'écran normal (5 min) sur le système installé (désactivé uniquement en Live)
+for ksl in /etc/skel/.config/kscreenlockerrc /home/*/.config/kscreenlockerrc; do
+  if [ -f "$ksl" ]; then
+    sed -i 's/^Autolock=.*/Autolock=true/' "$ksl"
+    sed -i 's/^LockOnResume=.*/LockOnResume=true/' "$ksl"
+    sed -i 's/^Timeout=.*/Timeout=5/' "$ksl"
+  fi
+done
 
 # Supprime le compte live 'mazz' uniquement si un autre utilisateur a été créé
 if id -u mazz >/dev/null 2>&1; then

@@ -1,0 +1,5 @@
+[General]
+LogoPath=/usr/share/pixmaps/mazz/bioforge-leaf.png
+Website=file:///usr/share/mazz-os/legal/index.html
+Variant=Engineering Tomorrow (Mentions légales et licences)
+UseOSReleaseVersion=true

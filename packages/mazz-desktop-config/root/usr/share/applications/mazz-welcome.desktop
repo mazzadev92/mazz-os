@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to MAZZ OS
+Name[fr]=Bienvenue sur MAZZ OS
+Comment=Quick start guide and legal notices
+Comment[fr]=Guide de démarrage rapide et mentions légales
+Exec=xdg-open /usr/share/mazz-os/welcome/index.html
+Icon=mazz-os
+Terminal=false
+Categories=System;

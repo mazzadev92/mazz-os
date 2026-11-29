@@ -1,0 +1,7 @@
+[Context]
+filesystems=xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;/usr/share/themes:ro;/usr/share/icons:ro;/usr/share/fonts:ro;
+
+[Environment]
+GTK_THEME=MazzObsidian-GTK
+XCURSOR_THEME=Bibata-Modern-Classic
+QT_STYLE_OVERRIDE=kvantum

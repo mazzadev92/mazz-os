@@ -1,0 +1,82 @@
+# MAZZ OS — Bureau Plasma 6.3 complet (M2 SEED, Avenant 2)
+# Tous les noms vérifiés via apt-cache policy dans debian:trixie (sans Akonadi/KMail/KDEPIM)
+
+# Méta-socle Plasma 6 complet (vérifié : dépend uniquement de kde-baseapps, plasma-desktop, plasma-workspace, udisks2, upower)
+kde-plasma-desktop
+plymouth-themes
+
+# Boutique logicielle graphique (APT PackageKit + Flatpak Flathub) & mises à jour sécurité
+plasma-discover
+plasma-discover-backend-flatpak
+packagekit
+packagekit-tools
+flatpak
+flatpak-xdg-utils
+unattended-upgrades
+
+# Paramètres système complets, pare-feu, moniteur système, KWallet PAM
+plasma-firewall
+plasma-systemmonitor
+kinfocenter
+kde-config-sddm
+kde-config-gtk-style
+breeze-gtk-theme
+xdg-desktop-portal-gtk
+qt-style-kvantum
+qt-style-kvantum-themes
+papirus-icon-theme
+kwalletmanager
+libpam-kwallet5
+python3-yaml
+
+# Imprimantes, scanners, Bluetooth, VPN
+print-manager
+cups
+system-config-printer
+sane-utils
+bluedevil
+bluez
+network-manager-openvpn
+wireguard-tools
+
+# Stockage universel (USB NTFS/exFAT/FAT, MTP Android, SMB Windows, vignettes, AppImage, .deb)
+udisks2
+ntfs-3g
+exfatprogs
+kio-extras
+kio-fuse
+smbclient
+cifs-utils
+mtp-tools
+kdegraphics-thumbnailers
+ffmpegthumbs
+libfuse2t64
+gdebi
+
+# Applications bureau de base + navigateur GTK (permet aussi le test visuel GTK en CI)
+kcalc
+kate
+ark
+okular
+gwenview
+kde-spectacle
+firefox-esr
+firefox-esr-l10n-fr
+fonts-jetbrains-mono
+fonts-noto-color-emoji
+
+# Terminal maison MAZZ (Zsh + Starship + CLI moderne)
+zsh
+starship
+bat
+eza
+ripgrep
+fd-find
+fzf
+zoxide
+tmux
+fastfetch
+less
+vim
+git-delta
+jq
