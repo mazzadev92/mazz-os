@@ -117,6 +117,13 @@ if [ -f /etc/initramfs-tools/modules ]; then
 fi
 
 # 4. Identité système 100 % MAZZ OS visible (conserve ID_LIKE=debian, VERSION_CODENAME=trixie et /etc/debian_version)
+# Avatar utilisateur par défaut : monogramme hexagonal MAZZ (zéro pastille initiale violette générique)
+if [ -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png ]; then
+  cp -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png /etc/skel/.face.icon
+  cp -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png /etc/skel/.face
+  chmod 644 /etc/skel/.face.icon /etc/skel/.face
+fi
+
 cat > /etc/os-release <<'EOF'
 PRETTY_NAME="MAZZ OS"
 NAME="MAZZ OS"

@@ -25,5 +25,5 @@ lb config noauto \
   --iso-publisher "MAZZ AENGENIUM" \
   --iso-volume "MAZZ_OS" \
   --image-name "mazz-os" \
-  --bootappend-live "boot=live components quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0 locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris hostname=mazz username=mazz" \
+  --bootappend-live "boot=live components quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0 locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris hostname=mazz username=mazz user-fullname=MAZZ" \
   "${@}"

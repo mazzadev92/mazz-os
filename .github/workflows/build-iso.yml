@@ -263,8 +263,8 @@ jobs:
 
                 mksquashfs "$OVL/upper" binary/live/z-mazz-qa.squashfs -comp gzip -Xcompression-level 1 -noappend -quiet
                 rm -rf "$OVL"
-                # Active la console serie uniquement dans l ISO QA interne pour le diagnostic CI
-                sed -i "s/quiet splash/console=tty0 console=ttyS0,115200n8/" binary/boot/grub/grub.cfg || true
+                # Active la console serie uniquement dans l ISO QA interne en conservant quiet splash (Plymouth 3D)
+                sed -i "s/quiet splash/quiet splash console=ttyS0,115200n8/" binary/boot/grub/grub.cfg || true
                 rm -f .build/binary_iso *.iso
                 lb binary_iso
                 QA_ISO_FOUND=$(ls -1 *.iso 2>/dev/null | head -n 1 || true)

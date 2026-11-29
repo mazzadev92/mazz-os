@@ -17,7 +17,7 @@ import subprocess
 import time
 from pathlib import Path
 
-MOUNT_DIR = Path("/mnt/mazz-qa-out")
+MOUNT_DIR = Path("/tmp/mazz-qa-mnt")
 QML_ERROR_PATTERNS = [
     "ReferenceError",
     "TypeError",
@@ -26,6 +26,19 @@ QML_ERROR_PATTERNS = [
     "is not installed",
     "is not a type",
 ]
+
+
+def log_serial(msg: str) -> None:
+    line = f"[MAZZ-QA-GUEST] {msg}\n"
+    try:
+        with open("/tmp/mazz-qa-guest.log", "a", encoding="utf-8") as f:
+            f.write(line)
+    except Exception:
+        pass
+    try:
+        subprocess.run(["sudo", "sh", "-c", "cat >> /dev/ttyS0"], input=line, text=True, timeout=3)
+    except Exception:
+        pass
 
 
 def run_cmd(cmd: list[str], env: dict | None = None, timeout: int = 30) -> tuple[int, str, str]:
@@ -40,11 +53,14 @@ def mount_qa_disk() -> Path:
     MOUNT_DIR.mkdir(parents=True, exist_ok=True)
     for dev in ("/dev/disk/by-label/MAZZ_QA", "/dev/vda", "/dev/vda1", "/dev/sdb", "/dev/sdb1"):
         if os.path.exists(dev):
-            rc, _, _ = run_cmd(["sudo", "mount", "-o", "umask=000", dev, str(MOUNT_DIR)])
+            rc, _, err = run_cmd(["sudo", "mount", "-o", "umask=000", dev, str(MOUNT_DIR)])
             if rc == 0:
+                log_serial(f"Mounted {dev} on {MOUNT_DIR}")
                 return MOUNT_DIR
+            log_serial(f"Mount {dev} failed: {err.strip()}")
     fallback = Path("/tmp/mazz-qa-out")
     fallback.mkdir(parents=True, exist_ok=True)
+    log_serial(f"Using fallback output dir {fallback}")
     return fallback
 
 
@@ -91,6 +107,7 @@ def run_ocr(img: Path) -> str:
 
 
 def main() -> int:
+    log_serial(f"Launching QA suite DISPLAY={os.environ.get('DISPLAY')} USER={os.environ.get('USER')}")
     # Wait for plasmashell to finish initial rendering
     time.sleep(12)
     out = mount_qa_disk()
@@ -304,6 +321,7 @@ def main() -> int:
     (out / "qa-results.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "QA_COMPLETE").write_text("OK\n", encoding="utf-8")
 
+    log_serial("QA complete, syncing and powering off...")
     run_cmd(["sync"])
     run_cmd(["sudo", "umount", str(MOUNT_DIR)])
     time.sleep(1)
@@ -312,4 +330,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        import traceback
+        log_serial(f"FATAL QA ERROR: {exc}\n{traceback.format_exc()}")
+        raise
