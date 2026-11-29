@@ -25,10 +25,10 @@
 - `desktop-base` absent : **OUI**
 - `calamares-settings-debian` absent : **OUI**
 - Page *Mentions légales et licences* présente & conforme : **OUI**
-- Entrées `.desktop` visibles : **17** (masquées : **121**)
-- Binaires `Exec=` valides : **17 / 17** (cassés : **0**)
-- Icônes résolues dans le thème : **17 / 17** (manquantes : **0**)
-- Couverture directe `mazz-obsidian` sur le menu visible : **17 / 17 (100.0 %)**
+- Entrées `.desktop` visibles : **19** (masquées : **125**)
+- Binaires `Exec=` valides : **19 / 19** (cassés : **0**)
+- Icônes résolues dans le thème : **19 / 19** (manquantes : **0**)
+- Couverture directe `mazz-obsidian` sur le menu visible : **19 / 19 (100.0 %)**
 
 ### Entrées `.desktop` visibles conservées
 
@@ -49,8 +49,10 @@
 | `org.kde.konsole.desktop` | Terminal | `utilities-terminal` |
 | `org.kde.okular.desktop` | Visionneuse PDF | `mazz-okular` |
 | `org.kde.plasma-systemmonitor.desktop` | Moniteur système | `utilities-system-monitor` |
+| `org.kde.skanlite.desktop` | Numérisation | `scanner` |
 | `org.kde.spectacle.desktop` | Capture d'écran | `mazz-spectacle` |
 | `systemsettings.desktop` | Paramètres | `preferences-system` |
+| `vlc.desktop` | Lecteur multimédia | `mazz-media` |
 
 ## 3. Violations bloquantes
 

@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""mazz — Interface en ligne de commande officielle de MAZZ OS (M3 SPROUT).
+
+Minimaliste, déterministe, zéro télémétrie, zéro IA embarquée.
+Sous-commandes :
+  mazz doctor [--json]
+  mazz list [--category engineering|everyday|all]
+  mazz install <pack...> [--dry-run] [--no-snapshot]
+  mazz remove <pack...> [--dry-run] [--no-snapshot]
+  mazz lab list|create|enter|reset [id]
+  mazz snapshot list|create|restore [...]
+  mazz sandbox run [--ro PATH] [--rw PATH] [--allow-net] [--dry-run] -- <cmd...>
+  mazz profile status|set <vm|workstation>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+VERSION = "0.2.0"
+
+PACK_CATALOG: list[dict[str, str]] = [
+    # 11 Engineering Meta-Packages
+    {"name": "mazz-core", "category": "engineering", "summary": "Socle CLI ingenieur, Podman, Distrobox, Bubblewrap"},
+    {"name": "mazz-dev", "category": "engineering", "summary": "C/C++ (GCC/Clang/LLVM), Rust, Go, Node.js, Python, CMake, GDB/LLDB"},
+    {"name": "mazz-cad-mech", "category": "engineering", "summary": "FreeCAD, Blender, OpenSCAD, LibreCAD, Gmsh, MeshLab, PrusaSlicer"},
+    {"name": "mazz-elec-embedded", "category": "engineering", "summary": "KiCad 9, ngspice, PulseView, sigrok, OpenOCD, Verilator, Yosys, GTKWave"},
+    {"name": "mazz-robotics", "category": "engineering", "summary": "CAN-utils, SciPy/NumPy, Distrobox (ROS 2 Jazzy via `mazz lab create robotics`)"},
+    {"name": "mazz-physics-sim", "category": "engineering", "summary": "OpenFOAM, FEniCSx, Gmsh, ParaView, Octave, SciPy"},
+    {"name": "mazz-math-data", "category": "engineering", "summary": "JupyterLab, SymPy, Maxima, GNU R, NumPy, SciPy, Gnuplot"},
+    {"name": "mazz-bio-chem", "category": "engineering", "summary": "Avogadro 2, PyMOL, GROMACS, RDKit, Biopython, OpenBabel"},
+    {"name": "mazz-auto-aero", "category": "engineering", "summary": "can-utils, GNU Radio, Gqrx, RTL-SDR, HackRF, Octave, ParaView"},
+    {"name": "mazz-cyber-re", "category": "engineering", "summary": "Analyse defensive & forensics : Wireshark, Nmap, Binwalk, YARA, GDB/LLDB, Bubblewrap"},
+    {"name": "mazz-research-docs", "category": "engineering", "summary": "TeX Live (FR + Extra), Pandoc, Okular"},
+    # 7 General-Purpose & GPU Meta-Packages
+    {"name": "mazz-apps-office", "category": "everyday", "summary": "LibreOffice (FR + Qt6), Thunderbird (FR), PDFArranger, Okular"},
+    {"name": "mazz-apps-media", "category": "everyday", "summary": "GIMP 3, Inkscape, Krita, Audacity, Kdenlive, OBS Studio, HandBrake, VLC, FFmpeg"},
+    {"name": "mazz-apps-gaming", "category": "everyday", "summary": "Steam, Wine/Winetricks (multiarch i386), Lutris, GameMode, Vulkan, MangoHud"},
+    {"name": "mazz-apps-internet", "category": "everyday", "summary": "Firefox ESR (FR), Chromium, qBittorrent, FileZilla, Syncthing"},
+    {"name": "mazz-apps-virtualization", "category": "everyday", "summary": "QEMU/KVM, OVMF UEFI, libvirt, Virt-Manager, Podman, Distrobox"},
+    {"name": "mazz-apps-system", "category": "everyday", "summary": "GParted, Btrfs Assistant, Timeshift, SMART/NVMe/lm-sensors, inxi"},
+    {"name": "mazz-gpu-nvidia", "category": "everyday", "summary": "Pilote proprietaire NVIDIA optionnel (jamais installe par defaut)"},
+]
+PACK_NAMES = {p["name"] for p in PACK_CATALOG}
+
+
+def normalize_pack_name(raw: str) -> str:
+    cleaned = raw.strip().lower()
+    if cleaned in PACK_NAMES:
+        return cleaned
+    prefixed = f"mazz-{cleaned}"
+    if prefixed in PACK_NAMES:
+        return prefixed
+    return cleaned
+
+
+def run_capture(cmd: list[str], timeout: int = 10) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+        return proc.returncode, (proc.stdout or proc.stderr).strip()
+    except OSError as exc:
+        return 127, str(exc)
+
+
+def is_pkg_installed(pkg: str) -> bool:
+    rc, out = run_capture(["dpkg-query", "-W", "-f=${Status}", pkg])
+    return rc == 0 and "install ok installed" in out
+
+
+def discover_labs_dir(override: Path | None = None) -> Path:
+    if override is not None:
+        return override
+    for cand in (
+        Path("/usr/share/mazz-os/labs"),
+        Path(__file__).resolve().parents[4] / "labs",
+    ):
+        if cand.is_dir():
+            return cand
+    return Path("/usr/share/mazz-os/labs")
+
+
+def load_labs(labs_dir: Path) -> dict[str, dict]:
+    labs: dict[str, dict] = {}
+    if not labs_dir.is_dir():
+        return labs
+    for manifest in sorted(labs_dir.glob("*/lab.yml")):
+        data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("id"):
+            data["_manifest_path"] = str(manifest)
+            labs[str(data["id"])] = data
+    return labs
+
+
+def maybe_prefix_sudo(cmd: list[str]) -> list[str]:
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        return cmd
+    if shutil.which("sudo"):
+        return ["sudo", *cmd]
+    return cmd
+
+
+def maybe_create_snapper_pre(description: str, dry_run: bool = False) -> None:
+    if not shutil.which("snapper"):
+        return
+    if not Path("/etc/snapper/configs/root").is_file():
+        return
+    cmd = maybe_prefix_sudo(["snapper", "-c", "root", "create", "--description", description])
+    if dry_run:
+        print(f"[dry-run] snapshot pre-operation : {' '.join(cmd)}")
+        return
+    subprocess.run(cmd, check=False)
+
+
+# --- Subcommand: doctor ---
+def cmd_doctor(args: argparse.Namespace) -> int:
+    os_release = {}
+    osr_path = Path("/etc/os-release")
+    if osr_path.is_file():
+        for line in osr_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                os_release[k] = v.strip('"')
+
+    rc_failed, failed_out = run_capture(["systemctl", "--failed", "--no-legend", "--plain"])
+    failed_units = [l for l in failed_out.splitlines() if l.strip()] if rc_failed == 0 else []
+
+    _, foreign_arches = run_capture(["dpkg", "--print-foreign-architectures"])
+    _, flatpak_remotes = run_capture(["flatpak", "remotes", "--columns=name"])
+    _, kernel = run_capture(["uname", "-r"])
+    _, root_fstype = run_capture(["findmnt", "-n", "-o", "FSTYPE", "/"])
+
+    hw_profile = {}
+    hw_path = Path("/run/mazz-hw-profile.json")
+    if hw_path.is_file():
+        try:
+            hw_profile = json.loads(hw_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            hw_profile = {}
+
+    zram_active = Path("/dev/zram0").exists()
+    meta_repo_ready = Path("/var/cache/mazz-meta-repo/Packages.gz").is_file()
+    bwrap_ok = shutil.which("bwrap") is not None
+    distrobox_ok = shutil.which("distrobox") is not None
+    podman_ok = shutil.which("podman") is not None
+
+    report = {
+        "mazz_cli_version": VERSION,
+        "os_pretty_name": os_release.get("PRETTY_NAME", "unknown"),
+        "os_id_like": os_release.get("ID_LIKE", "unknown"),
+        "kernel": kernel,
+        "root_filesystem": root_fstype or "unknown",
+        "zram_active": zram_active,
+        "multiarch_i386": "i386" in foreign_arches.split(),
+        "flatpak_remotes": [r.strip() for r in flatpak_remotes.splitlines() if r.strip()],
+        "local_meta_repo_ready": meta_repo_ready,
+        "tools": {
+            "bubblewrap": bwrap_ok,
+            "podman": podman_ok,
+            "distrobox": distrobox_ok,
+        },
+        "hw_profile": hw_profile.get("profile", "unknown"),
+        "failed_systemd_units": failed_units,
+    }
+
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if not failed_units else 1
+
+    print(f"MAZZ OS Doctor — mazz CLI v{VERSION}")
+    print("-" * 54)
+    print(f"Système           : {report['os_pretty_name']} (ID_LIKE={report['os_id_like']})")
+    print(f"Noyau             : {report['kernel']}")
+    print(f"Racine (/)        : {report['root_filesystem']}")
+    print(f"Profil matériel   : {report['hw_profile']}")
+    print(f"ZRAM (/dev/zram0) : {'ACTIF' if zram_active else 'INACTIF'}")
+    print(f"Multiarch i386    : {'OUI' if report['multiarch_i386'] else 'NON'}")
+    print(f"Dépôts Flatpak    : {', '.join(report['flatpak_remotes']) or 'aucun'}")
+    print(f"Dépôt méta local  : {'PRÊT' if meta_repo_ready else 'ABSENT'}")
+    print(f"Conteneurs/Sandbox: bwrap={'OK' if bwrap_ok else 'NON'} | podman={'OK' if podman_ok else 'NON'} | distrobox={'OK' if distrobox_ok else 'NON'}")
+    print(f"Services en échec : {len(failed_units)}")
+    for u in failed_units:
+        print(f"  ! {u}")
+    return 0 if not failed_units else 1
+
+
+# --- Subcommand: list ---
+def cmd_list(args: argparse.Namespace) -> int:
+    print(f"MAZZ OS — Catalogue des 18 méta-paquets officiels (v{VERSION})")
+    print("=" * 72)
+    for pack in PACK_CATALOG:
+        if args.category != "all" and pack["category"] != args.category:
+            continue
+        installed = is_pkg_installed(pack["name"]) if not args.no_dpkg else False
+        mark = "[INSTALLE]" if installed else "[        ]"
+        print(f"  {mark} {pack['name']:<26} ({pack['category']:<11}) {pack['summary']}")
+    labs = load_labs(discover_labs_dir(args.labs_dir))
+    if labs:
+        print("\nLabs Distrobox / Podman rootless disponibles (images téléchargées à la demande) :")
+        for lab_id, meta in labs.items():
+            print(f"  - {lab_id:<12} [{meta.get('image')}] {meta.get('summary', '')}")
+    return 0
+
+
+# --- Subcommands: install / remove ---
+def cmd_install(args: argparse.Namespace) -> int:
+    packs = [normalize_pack_name(p) for p in args.packs]
+    unknown = [p for p in packs if p not in PACK_NAMES]
+    if unknown:
+        print(f"Erreur : méta-paquet(s) MAZZ inconnu(s) : {', '.join(unknown)}", file=sys.stderr)
+        print("Astuce : lancez `mazz list` pour voir les 18 méta-paquets officiels.", file=sys.stderr)
+        return 2
+    if not args.no_snapshot:
+        maybe_create_snapper_pre(f"mazz install {' '.join(packs)}", dry_run=args.dry_run)
+    upd_cmd = maybe_prefix_sudo(["apt-get", "update"])
+    inst_cmd = maybe_prefix_sudo(["apt-get", "install", "-y", *packs])
+    if args.dry_run:
+        print(f"[dry-run] {' '.join(upd_cmd)}")
+        print(f"[dry-run] {' '.join(inst_cmd)}")
+        return 0
+    subprocess.run(upd_cmd, check=True)
+    subprocess.run(inst_cmd, check=True)
+    return 0
+
+
+def cmd_remove(args: argparse.Namespace) -> int:
+    packs = [normalize_pack_name(p) for p in args.packs]
+    unknown = [p for p in packs if p not in PACK_NAMES]
+    if unknown:
+        print(f"Erreur : méta-paquet(s) MAZZ inconnu(s) : {', '.join(unknown)}", file=sys.stderr)
+        return 2
+    if not args.no_snapshot:
+        maybe_create_snapper_pre(f"mazz remove {' '.join(packs)}", dry_run=args.dry_run)
+    rem_cmd = maybe_prefix_sudo(["apt-get", "remove", "-y", *packs])
+    if args.dry_run:
+        print(f"[dry-run] {' '.join(rem_cmd)}")
+        return 0
+    subprocess.run(rem_cmd, check=True)
+    return 0
+
+
+# --- Subcommand: lab ---
+def build_lab_create_argv(lab: dict) -> list[str]:
+    argv = [
+        "distrobox", "create",
+        "--yes",
+        "--name", str(lab["container_name"]),
+        "--image", str(lab["image"]),
+    ]
+    if lab.get("network") == "isolated":
+        argv.extend(["--additional-flags", "--network=none"])
+    init_pkgs = lab.get("init_packages") or []
+    if init_pkgs:
+        argv.extend(["--additional-packages", " ".join(str(p) for p in init_pkgs)])
+    post_cmds = lab.get("post_create_commands") or []
+    if post_cmds:
+        argv.extend(["--init-hooks", " && ".join(str(c) for c in post_cmds)])
+    return argv
+
+
+def cmd_lab(args: argparse.Namespace) -> int:
+    labs = load_labs(discover_labs_dir(args.labs_dir))
+    action = args.lab_action
+    if action == "list":
+        if not labs:
+            print("Aucun manifeste de Lab trouvé.")
+            return 0
+        for lab_id, meta in labs.items():
+            print(f"{lab_id:<12} | {meta.get('discipline', '-'):<11} | {meta.get('image'):<30} | {meta.get('summary', '')}")
+        return 0
+
+    if not args.lab_id or args.lab_id not in labs:
+        print(f"Erreur : Lab inconnu '{args.lab_id}'. Disponibles : {', '.join(sorted(labs))}", file=sys.stderr)
+        return 2
+    lab = labs[args.lab_id]
+
+    if action == "create":
+        argv = build_lab_create_argv(lab)
+        if args.dry_run:
+            print(f"[dry-run] {' '.join(argv)}")
+            return 0
+        if not shutil.which("distrobox"):
+            print("Erreur : `distrobox` n'est pas installé. Installez `mazz-core` ou `distrobox`.", file=sys.stderr)
+            return 1
+        return subprocess.run(argv, check=False).returncode
+
+    if action == "enter":
+        argv = ["distrobox", "enter", str(lab["container_name"])]
+        if args.dry_run:
+            print(f"[dry-run] {' '.join(argv)}")
+            return 0
+        return subprocess.run(argv, check=False).returncode
+
+    if action == "reset":
+        rm_argv = ["distrobox", "rm", "--force", str(lab["container_name"])]
+        create_argv = build_lab_create_argv(lab)
+        if args.dry_run:
+            print(f"[dry-run] {' '.join(rm_argv)}")
+            print(f"[dry-run] {' '.join(create_argv)}")
+            return 0
+        subprocess.run(rm_argv, check=False)
+        return subprocess.run(create_argv, check=False).returncode
+
+    return 2
+
+
+# --- Subcommand: snapshot ---
+def cmd_snapshot(args: argparse.Namespace) -> int:
+    if not args.dry_run and not shutil.which("snapper"):
+        print("Erreur : `snapper` n'est pas installé ou le système tourne en session Live.", file=sys.stderr)
+        return 1
+    action = args.snap_action
+    if action == "list":
+        cmd = maybe_prefix_sudo(["snapper", "-c", "root", "list"])
+    elif action == "create":
+        desc = args.target or "MAZZ OS snapshot manuel"
+        cmd = maybe_prefix_sudo(["snapper", "-c", "root", "create", "--description", desc])
+    elif action == "restore":
+        if not args.target or not args.target.isdigit():
+            print("Erreur : fournissez un numéro de snapshot valide (`mazz snapshot list`).", file=sys.stderr)
+            return 2
+        cmd = maybe_prefix_sudo(["snapper", "-c", "root", "rollback", args.target])
+    else:
+        return 2
+
+    if args.dry_run:
+        print(f"[dry-run] {' '.join(cmd)}")
+        return 0
+    return subprocess.run(cmd, check=False).returncode
+
+
+# --- Subcommand: sandbox ---
+def build_sandbox_argv(
+    cmd: list[str],
+    ro_paths: list[str] | None = None,
+    rw_paths: list[str] | None = None,
+    allow_net: bool = False,
+) -> list[str]:
+    """Build a strict Bubblewrap sandbox command: no network by default, zero access to real $HOME."""
+    argv = [
+        "bwrap",
+        "--die-with-parent",
+        "--new-session",
+        "--unshare-user-try",
+        "--unshare-ipc",
+        "--unshare-pid",
+        "--unshare-uts",
+        "--unshare-cgroup-try",
+    ]
+    if not allow_net:
+        argv.append("--unshare-net")
+
+    for sys_path in ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib64"):
+        p = Path(sys_path)
+        if p.is_symlink():
+            argv.extend(["--symlink", os.readlink(sys_path), sys_path])
+        elif p.exists():
+            argv.extend(["--ro-bind", sys_path, sys_path])
+
+    argv.extend([
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--tmpfs", "/tmp",
+        "--tmpfs", "/run",
+        "--tmpfs", "/var",
+        "--tmpfs", "/home",
+        "--dir", "/home/sandbox",
+        "--dir", "/work",
+        "--clearenv",
+        "--setenv", "HOME", "/home/sandbox",
+        "--setenv", "USER", "sandbox",
+        "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
+        "--setenv", "LANG", os.environ.get("LANG", "C.UTF-8"),
+        "--setenv", "TERM", os.environ.get("TERM", "xterm-256color"),
+    ])
+
+    has_work = False
+    for p in ro_paths or []:
+        resolved = Path(p).resolve()
+        argv.extend(["--ro-bind", str(resolved), f"/work/{resolved.name}"])
+        has_work = True
+    for p in rw_paths or []:
+        resolved = Path(p).resolve()
+        argv.extend(["--bind", str(resolved), f"/work/{resolved.name}"])
+        has_work = True
+
+    argv.extend(["--chdir", "/work" if has_work else "/home/sandbox"])
+    argv.append("--")
+    argv.extend(cmd)
+    return argv
+
+
+def cmd_sandbox(args: argparse.Namespace) -> int:
+    target_cmd = list(args.command)
+    if target_cmd and target_cmd[0] == "--":
+        target_cmd = target_cmd[1:]
+    if not target_cmd:
+        print("Erreur : spécifiez une commande à exécuter après `--`.", file=sys.stderr)
+        return 2
+
+    argv = build_sandbox_argv(
+        target_cmd,
+        ro_paths=args.ro,
+        rw_paths=args.rw,
+        allow_net=args.allow_net,
+    )
+    if args.dry_run:
+        print(" ".join(argv))
+        return 0
+    if not shutil.which("bwrap"):
+        print("Erreur : `bubblewrap` (bwrap) n'est pas installé.", file=sys.stderr)
+        return 1
+    return subprocess.run(argv, check=False).returncode
+
+
+# --- Subcommand: profile ---
+def cmd_profile(args: argparse.Namespace) -> int:
+    if args.profile_action == "status":
+        p = Path("/run/mazz-hw-profile.json")
+        if p.is_file():
+            print(p.read_text(encoding="utf-8").strip())
+            return 0
+        print("Profil matériel non généré (/run/mazz-hw-profile.json absent). Lancez `sudo mazz-hw-adapt`.")
+        return 1
+    if args.profile_action == "set":
+        if args.mode not in ("vm", "workstation"):
+            print("Erreur : mode attendu `vm` ou `workstation`.", file=sys.stderr)
+            return 2
+        cmd = maybe_prefix_sudo(["/usr/local/sbin/mazz-hw-adapt", "--force", args.mode, "--print"])
+        if args.dry_run:
+            print(f"[dry-run] {' '.join(cmd)}")
+            return 0
+        return subprocess.run(cmd, check=False).returncode
+    return 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="mazz",
+        description="MAZZ OS CLI — Gestion sobre des méta-paquets, Labs, snapshots Btrfs et sandbox Bubblewrap.",
+    )
+    parser.add_argument("--version", action="version", version=f"mazz {VERSION}")
+    sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    p_doc = sub.add_parser("doctor", help="Diagnostic réel de l'état système MAZZ OS")
+    p_doc.add_argument("--json", action="store_true")
+    p_doc.set_defaults(func=cmd_doctor)
+
+    p_list = sub.add_parser("list", help="Lister les 18 méta-paquets officiels et les Labs")
+    p_list.add_argument("--category", choices=["all", "engineering", "everyday"], default="all")
+    p_list.add_argument("--labs-dir", type=Path, default=None)
+    p_list.add_argument("--no-dpkg", action="store_true")
+    p_list.set_defaults(func=cmd_list)
+
+    p_inst = sub.add_parser("install", help="Installer un ou plusieurs méta-paquets MAZZ (avec snapshot Btrfs auto)")
+    p_inst.add_argument("packs", nargs="+")
+    p_inst.add_argument("--dry-run", action="store_true")
+    p_inst.add_argument("--no-snapshot", action="store_true")
+    p_inst.set_defaults(func=cmd_install)
+
+    p_rem = sub.add_parser("remove", help="Retirer un ou plusieurs méta-paquets MAZZ")
+    p_rem.add_argument("packs", nargs="+")
+    p_rem.add_argument("--dry-run", action="store_true")
+    p_rem.add_argument("--no-snapshot", action="store_true")
+    p_rem.set_defaults(func=cmd_remove)
+
+    p_lab = sub.add_parser("lab", help="Gérer les Labs Distrobox / Podman rootless (robotics, physics, bio-chem, cyber)")
+    p_lab.add_argument("lab_action", choices=["list", "create", "enter", "reset"])
+    p_lab.add_argument("lab_id", nargs="?")
+    p_lab.add_argument("--labs-dir", type=Path, default=None)
+    p_lab.add_argument("--dry-run", action="store_true")
+    p_lab.set_defaults(func=cmd_lab)
+
+    p_snap = sub.add_parser("snapshot", help="Gérer les snapshots Btrfs via Snapper")
+    p_snap.add_argument("snap_action", choices=["list", "create", "restore"])
+    p_snap.add_argument("target", nargs="?")
+    p_snap.add_argument("--dry-run", action="store_true")
+    p_snap.set_defaults(func=cmd_snapshot)
+
+    p_sb = sub.add_parser("sandbox", help="Exécuter une commande en bac à sable Bubblewrap (sans réseau ni $HOME)")
+    sb_sub = p_sb.add_subparsers(dest="sandbox_action", required=True)
+    p_sb_run = sb_sub.add_parser("run", help="Lancer une commande isolée")
+    p_sb_run.add_argument("--ro", action="append", default=[], help="Monter un fichier/dossier en lecture seule dans /work")
+    p_sb_run.add_argument("--rw", action="append", default=[], help="Monter un fichier/dossier en lecture/écriture dans /work")
+    p_sb_run.add_argument("--allow-net", action="store_true", help="Autoriser le réseau (bloqué par défaut)")
+    p_sb_run.add_argument("--dry-run", action="store_true")
+    p_sb_run.add_argument("command", nargs=argparse.REMAINDER)
+    p_sb_run.set_defaults(func=cmd_sandbox)
+
+    p_prof = sub.add_parser("profile", help="Consulter ou forcer le profil matériel (vm | workstation)")
+    p_prof.add_argument("profile_action", choices=["status", "set"])
+    p_prof.add_argument("mode", nargs="?")
+    p_prof.add_argument("--dry-run", action="store_true")
+    p_prof.set_defaults(func=cmd_profile)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -152,6 +152,19 @@ jobs:
               fi
               cp /work/build/debs/*.deb /work/iso-config/config/packages.chroot/ 2>/dev/null || true
 
+              # 1b. Jalon M3 SPROUT : 18 meta-paquets + depot APT local /var/cache/mazz-meta-repo
+              rm -rf /work/iso-config/config/includes.chroot/var/cache/mazz-meta-repo \
+                     /work/iso-config/config/includes.chroot/etc/apt/sources.list.d/mazz-local-meta.sources
+              if [ "${MILESTONE}" = "sprout" ] && [ -f /work/packages/meta/build-meta-debs.py ]; then
+                python3 /work/packages/meta/build-meta-debs.py \
+                  --out-repo /work/iso-config/config/includes.chroot/var/cache/mazz-meta-repo \
+                  --version 0.2.0 \
+                  --extra-deb /work/build/debs/mazz-core-cli_0.2.0_all.deb
+                mkdir -p /work/iso-config/config/includes.chroot/etc/apt/sources.list.d
+                printf "Types: deb\nURIs: file:/var/cache/mazz-meta-repo\nSuites: ./\nTrusted: yes\n" \
+                  > /work/iso-config/config/includes.chroot/etc/apt/sources.list.d/mazz-local-meta.sources
+              fi
+
               # 2. Build de l ISO utilisateur propre (zero outil QA)
               cd /work/iso-config
               lb clean --binary --chroot --stage || true
@@ -410,5 +423,68 @@ jobs:
         with:
           name: mazz-os-${{ env.MILESTONE }}-qa-artifacts
           path: qa-out/
+          if-no-files-found: warn
+          retention-days: 14
+
+  sprout-tools-proof:
+    name: M3 SPROUT Tools Resolution, Real Install & Sandbox Proof
+    needs: lint
+    if: ${{ needs.lint.outputs.milestone == 'sprout' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify all 18 meta-packages, real install, Flathub, i386 & bwrap sandbox
+        run: |
+          set -o pipefail
+          mkdir -p artifacts build/debs
+          chmod +x packages/mazz-core-cli/build-deb.sh
+
+          docker run --rm --privileged \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -e DEBIAN_FRONTEND=noninteractive \
+            debian:trixie \
+            bash -euo pipefail -c '
+              # Bootstrap ca-certificates via default HTTP sources before switching to HTTPS deb822
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ca-certificates
+
+              mkdir -p /etc/apt/sources.list.d /etc/apt/preferences.d
+              rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources
+              printf "Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie trixie-updates\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\nTypes: deb\nURIs: https://security.debian.org/debian-security\nSuites: trixie-security\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" > /etc/apt/sources.list.d/debian.sources
+              printf "Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie-backports\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" > /etc/apt/sources.list.d/debian-backports.sources
+              printf "Package: *\nPin: release a=trixie-backports\nPin-Priority: 100\n" > /etc/apt/preferences.d/90-mazz-backports.pref
+
+              dpkg --add-architecture i386
+              apt-get update -qq
+              apt-get install -y --no-install-recommends \
+                python3 python3-yaml bubblewrap flatpak curl gnupg
+
+              flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+              /work/packages/mazz-core-cli/build-deb.sh /work/build/debs 0.2.0
+              python3 /work/packages/meta/build-meta-debs.py \
+                --out-repo /var/cache/mazz-meta-repo \
+                --version 0.2.0 \
+                --extra-deb /work/build/debs/mazz-core-cli_0.2.0_all.deb
+
+              printf "Types: deb\nURIs: file:/var/cache/mazz-meta-repo\nSuites: ./\nTrusted: yes\n" > /etc/apt/sources.list.d/mazz-local-meta.sources
+              apt-get update -qq
+
+              python3 /work/scripts/verify-sprout-tools.py \
+                --repo /work \
+                --report /work/artifacts/tools-resolution.md
+            ' 2>&1 | tee artifacts/sprout-proof.log
+
+      - name: Upload tools-resolution.md & sprout-proof.log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mazz-os-sprout-tools-proof
+          path: |
+            artifacts/tools-resolution.md
+            artifacts/sprout-proof.log
           if-no-files-found: warn
           retention-days: 14

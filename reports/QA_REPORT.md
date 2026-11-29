@@ -1,22 +1,22 @@
 # MAZZ OS — Rapport QA Automatisée (Avenant 4, Section 6)
 
-**Statut global :** FAIL (1 blocage(s))
+**Statut global :** PASS
 
 ## 1. Métriques système mesurées (VM QEMU 4 Go RAM)
 
-- **RAM utilisée au repos :** `1034 Mo` (budget Avenant 2 : ≤ 1050 Mo bureau complet / ≤ 850 Mo minimal)
-- **Temps de démarrage (`systemd-analyze`) :** `Startup finished in 11.500s (kernel) + 42.955s (userspace) = 54.456s 
-graphical.target reached after 42.949s in userspace.`
+- **RAM utilisée au repos :** `1040 Mo` (budget Avenant 2 : ≤ 1050 Mo bureau complet / ≤ 850 Mo minimal)
+- **Temps de démarrage (`systemd-analyze`) :** `Startup finished in 17.014s (kernel) + 1min 9.594s (userspace) = 1min 26.609s 
+graphical.target reached after 1min 9.588s in userspace.`
 - **`systemctl --failed` :** `0 unité(s)`
-- **Processus bureau > 150 Mo RSS :** `[{'comm': 'plasmashell', 'rss_mb': 344.8}, {'comm': 'kwin_x11', 'rss_mb': 238.2}, {'comm': 'kded6', 'rss_mb': 170.2}]`
+- **Processus bureau > 150 Mo RSS :** `[{'comm': 'plasmashell', 'rss_mb': 307.1}, {'comm': 'kwin_x11', 'rss_mb': 240.0}, {'comm': 'kded6', 'rss_mb': 169.8}, {'comm': 'xdg-desktop-por', 'rss_mb': 150.9}]`
 
 ## 2. Captures de surfaces & transitions
 
 | Surface / Transition | Statut |
 |---|---|
-| Transition `uefi_grub` | 1280x800, luma=16.68, non_black=100.0% |
+| Transition `uefi_grub` | 1280x800, luma=16.17, non_black=100.0% |
 | Transition `plymouth` | 1280x800, luma=0.0, non_black=0.0% |
-| Transition `prelogin_or_desktop` | 1280x800, luma=19.52, non_black=100.0% |
+| Transition `prelogin_or_desktop` | 1280x800, luma=22.39, non_black=100.0% |
 | Capture `01_desktop_idle` | CAPTURED |
 | Capture `00_sddm_fr` | CAPTURED |
 | Capture `00_sddm_en` | CAPTURED |
@@ -37,7 +37,7 @@ graphical.target reached after 42.949s in userspace.`
 
 | Test | Résultat |
 |---|---|
-| `qt6_fr` | `{"rc": 0, "captured": true, "tab": {"mode": "fr", "focusable_count": 11, "visited_sequence": [], "distinct_classes": [], "tab_nav_ok": false` |
+| `qt6_fr` | `{"rc": 0, "captured": true, "tab": {"mode": "fr", "focusable_count": 11, "visited_sequence": ["QPushButton", "QPushButton", "QPushButton", "` |
 | `qt6_en` | `{"rc": 0, "captured": true, "tab": {"mode": "en", "focusable_count": 11, "visited_sequence": ["QPushButton", "QPushButton", "QPushButton", "` |
 | `qt6_pseudo` | `{"rc": 0, "captured": true, "tab": {"mode": "pseudo", "focusable_count": 11, "visited_sequence": ["QPushButton", "QPushButton", "QPushButton` |
 | `scale_150` | `{"rc": 0, "captured": true}` |
@@ -51,15 +51,15 @@ graphical.target reached after 42.949s in userspace.`
 ## 4. Contrôles QML, Journal & OCR
 
 - Erreurs QML MAZZ : **0** (total brut session : 0)
-- Erreurs `journalctl -p err -b` hors allowlist VM : **34** (total brut : 34)
-- OCR `sddm_fr` : 7 car., violations=[]
-- OCR `sddm_en` : 21 car., violations=[]
-- OCR `qt6_fr` : 299 car., violations=[]
+- Erreurs `journalctl -p err -b` hors allowlist VM : **26** (total brut : 26)
+- OCR `sddm_fr` : 0 car., violations=[]
+- OCR `sddm_en` : 0 car., violations=[]
+- OCR `qt6_fr` : 0 car., violations=[]
 - OCR `qt6_pseudo` : 0 car., violations=[]
-- OCR `firefox_welcome` : 73 car., violations=[]
-- OCR `lockscreen` : 482 car., violations=[]
+- OCR `firefox_welcome` : 149 car., violations=[]
+- OCR `lockscreen` : 0 car., violations=[]
 
 ## 5. Blocages & Notes
 
-- [FAIL] Navigation clavier Tab echouee sur galerie Qt6 (fr)
-- [NOTE] 34 entree(s) journalctl -p err hors allowlist VM (voir journal-err.txt)
+- Aucun blocage QA.
+- [NOTE] 26 entree(s) journalctl -p err hors allowlist VM (voir journal-err.txt)

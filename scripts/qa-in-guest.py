@@ -88,10 +88,15 @@ def launch_and_capture(
     captured = scrot(out_png)
     proc.terminate()
     try:
-        out, err = proc.communicate(timeout=5)
+        out, err = proc.communicate(timeout=4)
     except subprocess.TimeoutExpired:
         proc.kill()
-        out, err = proc.communicate(timeout=5)
+        out, err = proc.communicate(timeout=4)
+    # Close any lingering single-instance GUI window (e.g., kate/dolphin) cleanly
+    bin_name = Path(cmd[-1] if cmd[0] == "sudo" else cmd[0]).name
+    if bin_name in ("kate", "dolphin", "konsole", "systemsettings", "plasma-discover", "firefox-esr", "gtk3-widget-factory", "gtk4-widget-factory"):
+        run_cmd(["pkill", "-x", bin_name], timeout=3)
+    time.sleep(0.8)
     return {
         "cmd": " ".join(cmd),
         "captured": captured,

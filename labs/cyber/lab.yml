@@ -1,0 +1,31 @@
+id: cyber
+name: "MAZZ Lab — Analyse Defensive, Forensics & Reverse Clean-Room"
+discipline: EPROUVER
+image: "docker.io/library/debian:trixie"
+container_name: "mazz-lab-cyber"
+isolation: rootless
+network: isolated
+summary: "Bac d'analyse defensif et pedagogique isole (firmware, binaire, forensics). Aucun payload offensif."
+note: "Usage strictement defensif et pedagogique sur des artefacts appartenant a l'utilisateur. Pour executer un binaire non fiable sans reseau ni acces a $HOME, utiliser `mazz sandbox run`."
+init_packages:
+  - binwalk
+  - yara
+  - gdb
+  - lldb
+  - strace
+  - ltrace
+  - file
+  - binutils
+  - python3
+  - python3-pip
+  - python3-venv
+  - tcpdump
+  - tshark
+  - bubblewrap
+post_create_commands:
+  - "echo 'MAZZ Lab Cyber (defensif/pedagogique) pret. Reseau coupe par defaut si cree avec --unshare-net.'"
+optional_extras:
+  - "Ghidra (binaire officiel NSA + OpenJDK 21) : telechargement manuel dans ~/opt/ghidra."
+  - "Volatility 3 : installation dans un venv Python dedie (`pip install volatility3`)."
+  - "Rizin / Cutter : AppImage officielle ou compilation CMake dans ce lab."
+export_apps: []

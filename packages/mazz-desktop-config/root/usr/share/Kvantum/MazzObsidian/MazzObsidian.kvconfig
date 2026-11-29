@@ -98,21 +98,19 @@ noninteger_translucency=false
 centered_forms=false
 
 [PanelButtonCommand]
-frame=true
-frame.element=button
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=button
 indicator.size=8
+text.margin.top=4
+text.margin.bottom=4
+text.margin.left=12
+text.margin.right=12
 text.normal.color=#FDFCF6
 text.focus.color=#FDFCF6
 text.press.color=#FDFCF6
 text.toggle.color=#060907
 text.bold=false
-frame.expansion=0
 
 [PanelButtonTool]
 inherits=PanelButtonCommand
@@ -122,30 +120,24 @@ text.press.color=#FDFCF6
 text.toggle.color=#060907
 
 [LineEdit]
-frame=true
-frame.element=lineedit
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=lineedit
-text.margin.top=4
-text.margin.bottom=4
-text.margin.left=8
-text.margin.right=8
+text.margin.top=5
+text.margin.bottom=5
+text.margin.left=10
+text.margin.right=10
 text.normal.color=#FDFCF6
 text.focus.color=#FDFCF6
 
 [ComboBox]
-frame=true
-frame.element=combo
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=combo
+text.margin.top=4
+text.margin.bottom=4
+text.margin.left=10
+text.margin.right=10
 text.normal.color=#FDFCF6
 text.focus.color=#FDFCF6
 text.press.color=#FDFCF6
@@ -154,50 +146,30 @@ text.press.color=#FDFCF6
 inherits=LineEdit
 
 [Tab]
-frame=true
-frame.element=tab
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=tab
-text.margin.top=4
-text.margin.bottom=4
-text.margin.left=10
-text.margin.right=10
+text.margin.top=6
+text.margin.bottom=6
+text.margin.left=12
+text.margin.right=12
 text.normal.color=#D8CAB7
 text.focus.color=#FDFCF6
 text.toggle.color=#C9A57A
 
 [TabFrame]
-frame=true
-frame.element=tabframe
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=tabframe
 
 [Menu]
-frame=true
-frame.element=menu
-frame.top=8
-frame.bottom=8
-frame.left=8
-frame.right=8
+frame=false
 interior=true
 interior.element=menu
 text.normal.color=#FDFCF6
 
 [MenuItem]
-frame=true
-frame.element=menuitem
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=menuitem
 text.normal.color=#FDFCF6
@@ -205,9 +177,7 @@ text.focus.color=#FDFCF6
 text.press.color=#060907
 
 [MenuBar]
-frame=true
-frame.element=menubar
-frame.bottom=1
+frame=false
 interior=true
 interior.element=menubar
 
@@ -215,19 +185,12 @@ interior.element=menubar
 inherits=MenuItem
 
 [Toolbar]
-frame=true
-frame.element=toolbar
-frame.bottom=1
+frame=false
 interior=true
 interior.element=toolbar
 
 [ItemView]
-frame=true
-frame.element=itemview
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=itemview
 text.normal.color=#FDFCF6
@@ -236,10 +199,7 @@ text.press.color=#060907
 text.toggle.color=#FDFCF6
 
 [HeaderSection]
-frame=true
-frame.element=header
-frame.bottom=1
-frame.right=1
+frame=false
 interior=true
 interior.element=header
 text.normal.color=#D8CAB7
@@ -247,25 +207,30 @@ text.focus.color=#C9A57A
 text.press.color=#FDFCF6
 text.toggle.color=#C9A57A
 
-[CheckBox]
+[Checkbox]
 frame=false
-interior=false
+interior=true
+interior.element=checkbox
 indicator.element=checkbox
 indicator.size=16
 text.normal.color=#FDFCF6
 text.focus.color=#C9A57A
+text.press.color=#C9A57A
+text.toggle.color=#FDFCF6
 
 [RadioButton]
 frame=false
-interior=false
+interior=true
+interior.element=radio
 indicator.element=radio
 indicator.size=16
 text.normal.color=#FDFCF6
 text.focus.color=#C9A57A
+text.press.color=#C9A57A
+text.toggle.color=#FDFCF6
 
 [Progressbar]
-frame=true
-frame.element=progress
+frame=false
 interior=true
 interior.element=progress
 indicator.element=progress-pattern
@@ -273,11 +238,10 @@ text.normal.color=#FDFCF6
 text.focus.color=#060907
 
 [Slider]
-frame=true
-frame.element=slider
+frame=false
 interior=true
 interior.element=slider
-focusFrame=true
+focusFrame=false
 
 [SliderCursor]
 frame=false
@@ -285,42 +249,33 @@ interior=true
 interior.element=slidercursor
 
 [ScrollbarSlider]
-frame=true
-frame.element=scrollbarslider
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=scrollbarslider
 
 [ToolTip]
-frame=true
-frame.element=tooltip
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=tooltip
 text.normal.color=#FDFCF6
 
 [GroupBox]
-frame=true
-frame.element=panel
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
+frame=false
 interior=true
 interior.element=panel
 text.normal.color=#C9A57A
 
+[Panel]
+frame=false
+interior=true
+interior.element=panel
+
+[GenericFrame]
+frame=false
+interior=true
+interior.element=generic-frame
+
 [Focus]
-frame=true
-frame.element=focus
-frame.top=4
-frame.bottom=4
-frame.left=4
-frame.right=4
-frame.expansion=0
+frame=false
+interior=true
+interior.element=focus

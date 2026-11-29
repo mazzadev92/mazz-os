@@ -29,6 +29,8 @@ iso-config/.build/
 iso-config/config/bootloaders/isolinux/splash.png
 iso-config/config/bootloaders/grub-pc/splash.png
 iso-config/config/bootloaders/grub-efi/
+iso-config/config/includes.chroot/var/cache/mazz-meta-repo/
+iso-config/config/includes.chroot/etc/apt/sources.list.d/mazz-local-meta.sources
 __pycache__/
 *.py[cod]
 .venv/

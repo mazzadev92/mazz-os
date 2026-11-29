@@ -1,0 +1,12 @@
+[Unit]
+Description=MAZZ OS Hardware Profile Adaptation (VM vs Workstation)
+After=local-fs.target
+Before=sddm.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mazz-hw-adapt
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
