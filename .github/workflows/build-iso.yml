@@ -447,6 +447,10 @@ jobs:
             -e DEBIAN_FRONTEND=noninteractive \
             debian:trixie \
             bash -euo pipefail -c '
+              # Bootstrap ca-certificates via default HTTP sources before switching to HTTPS deb822
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ca-certificates
+
               mkdir -p /etc/apt/sources.list.d /etc/apt/preferences.d
               rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources
               printf "Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie trixie-updates\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\nTypes: deb\nURIs: https://security.debian.org/debian-security\nSuites: trixie-security\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" > /etc/apt/sources.list.d/debian.sources
@@ -456,7 +460,7 @@ jobs:
               dpkg --add-architecture i386
               apt-get update -qq
               apt-get install -y --no-install-recommends \
-                python3 python3-yaml bubblewrap flatpak ca-certificates curl gnupg
+                python3 python3-yaml bubblewrap flatpak curl gnupg
 
               flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 

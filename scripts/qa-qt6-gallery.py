@@ -180,19 +180,34 @@ def main() -> int:
     app = QApplication(sys.argv)
     win, focusables = build_ui(args.mode)
     win.show()
+    win.raise_()
+    win.activateWindow()
+
+    attempts = {"n": 0}
 
     def run_checks() -> None:
+        win.raise_()
+        win.activateWindow()
+        app.processEvents()
+        if focusables:
+            focusables[0].setFocus(Qt.FocusReason.TabFocusReason)
+            app.processEvents()
+        if app.focusWidget() is None and attempts["n"] < 6:
+            attempts["n"] += 1
+            QTimer.singleShot(300, run_checks)
+            return
+
         # 1. Verify keyboard Tab traversal hits distinct focusable widgets
         visited = []
         if focusables:
-            focusables[0].setFocus()
+            focusables[0].setFocus(Qt.FocusReason.TabFocusReason)
             for _ in range(len(focusables) + 2):
                 fw = app.focusWidget()
                 if fw is not None:
                     visited.append(fw.__class__.__name__)
                 win.focusNextChild()
             # Re-focus the focus-showcase button before screenshot
-            focusables[1].setFocus()
+            focusables[1].setFocus(Qt.FocusReason.TabFocusReason)
 
         if args.tab_report:
             report = {
