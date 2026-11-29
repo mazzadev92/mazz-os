@@ -1,0 +1,18 @@
+# MAZZ OS — Applications du quotidien & codecs complets (M3 SPROUT, Avenant 2)
+# Tous les noms vérifiés via apt-cache policy dans debian:trixie
+
+# Multimédia & codecs complets
+vlc
+ffmpeg
+gstreamer1.0-libav
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+
+# Numérisation & polices Unicode complètes
+skanlite
+fonts-noto
+
+# Isolation applicative pour `mazz sandbox run` (défensif / pédagogique)
+bubblewrap
+firejail

@@ -1,0 +1,30 @@
+id: physics
+name: "MAZZ Lab — Physique, CFD & Elements Finis"
+discipline: MODELISER
+image: "docker.io/library/debian:trixie"
+container_name: "mazz-lab-physics"
+isolation: rootless
+network: default
+summary: "Conteneur reproductible pour simulations CFD (OpenFOAM), FEM (FEniCSx, Gmsh) et post-traitement (ParaView)."
+note: "Isole les chaines MPI/HDF5 lourdes et permet la compilation locale de Geant4 ou ElmerFEM sans polluer l'hote."
+init_packages:
+  - build-essential
+  - cmake
+  - ninja-build
+  - gfortran
+  - openfoam
+  - fenicsx
+  - gmsh
+  - paraview
+  - octave
+  - python3-scipy
+  - python3-numpy
+  - python3-matplotlib
+  - gnuplot
+post_create_commands:
+  - "echo 'MAZZ Lab Physics pret : openfoam, fenicsx, gmsh, paraview, octave'"
+optional_extras:
+  - "Geant4 / ElmerFEM : compiler dans ~/labs-build/ depuis les sources officielles CMake."
+export_apps:
+  - paraview
+  - gmsh

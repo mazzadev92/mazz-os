@@ -75,7 +75,7 @@
     <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
   </g>
 
-  <!-- Tabs & TabFrame -->
+  <!-- Tabs & TabFrame (include active/toggled variants so zero blue fallback shows) -->
   <g id="tabframe-normal" transform="translate(0,124)">
     <rect x="0.5" y="0.5" width="31" height="31" rx="4" fill="#0D130F" stroke="#1D2A22" stroke-width="1"/>
   </g>
@@ -87,6 +87,11 @@
   </g>
   <g id="tab-toggled" transform="translate(120,124)">
     <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#121714" stroke="#1D2A22" stroke-width="1"/>
+    <rect x="2" y="1" width="28" height="2" fill="#C9A57A"/>
+    <rect x="2" y="25" width="28" height="2" fill="#C9A57A"/>
+  </g>
+  <g id="tab-pressed" transform="translate(160,124)">
+    <rect x="0.5" y="0.5" width="31" height="27" rx="4" fill="#121714" stroke="#C9A57A" stroke-width="1"/>
     <rect x="2" y="1" width="28" height="2" fill="#C9A57A"/>
   </g>
 
@@ -114,39 +119,39 @@
     <line x1="0" y1="23.5" x2="32" y2="23.5" stroke="#C9A57A" stroke-width="1.5"/>
   </g>
 
-  <!-- CheckBox (normal, hover, pressed, toggled, disabled) -->
-  <g id="checkbox-normal" transform="translate(0,208)">
+  <!-- CheckBox (exact Kvantum indicator-checkbox-* IDs for all states) -->
+  <g id="indicator-checkbox-normal" transform="translate(0,208)">
     <rect x="1" y="1" width="14" height="14" rx="3" fill="#090D0A" stroke="#6B8F7A" stroke-width="1.5"/>
   </g>
-  <g id="checkbox-focused" transform="translate(24,208)">
+  <g id="indicator-checkbox-focused" transform="translate(24,208)">
     <rect x="1" y="1" width="14" height="14" rx="3" fill="#123C2C" stroke="#C9A57A" stroke-width="1.5"/>
   </g>
-  <g id="checkbox-pressed" transform="translate(48,208)">
+  <g id="indicator-checkbox-pressed" transform="translate(48,208)">
     <rect x="1" y="1" width="14" height="14" rx="3" fill="#2F674A" stroke="#C9A57A" stroke-width="1.5"/>
   </g>
-  <g id="checkbox-toggled" transform="translate(72,208)">
+  <g id="indicator-checkbox-toggled" transform="translate(72,208)">
     <rect x="1" y="1" width="14" height="14" rx="3" fill="#C9A57A" stroke="#C9A57A" stroke-width="1.5"/>
     <path d="M4 8.2L6.8 11L12.2 5.2" fill="none" stroke="#060907" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <g id="checkbox-disabled" transform="translate(96,208)">
+  <g id="indicator-checkbox-disabled" transform="translate(96,208)">
     <rect x="1" y="1" width="14" height="14" rx="3" fill="#0D130F" stroke="#1D2A22" stroke-width="1.5"/>
   </g>
 
-  <!-- RadioButton (normal, hover, pressed, toggled, disabled) -->
-  <g id="radio-normal" transform="translate(140,208)">
+  <!-- RadioButton (exact Kvantum indicator-radiobutton-* IDs for all states) -->
+  <g id="indicator-radiobutton-normal" transform="translate(140,208)">
     <circle cx="8" cy="8" r="6.5" fill="#090D0A" stroke="#6B8F7A" stroke-width="1.5"/>
   </g>
-  <g id="radio-focused" transform="translate(164,208)">
+  <g id="indicator-radiobutton-focused" transform="translate(164,208)">
     <circle cx="8" cy="8" r="6.5" fill="#123C2C" stroke="#C9A57A" stroke-width="1.5"/>
   </g>
-  <g id="radio-pressed" transform="translate(188,208)">
+  <g id="indicator-radiobutton-pressed" transform="translate(188,208)">
     <circle cx="8" cy="8" r="6.5" fill="#2F674A" stroke="#C9A57A" stroke-width="1.5"/>
   </g>
-  <g id="radio-toggled" transform="translate(212,208)">
+  <g id="indicator-radiobutton-toggled" transform="translate(212,208)">
     <circle cx="8" cy="8" r="6.5" fill="#C9A57A" stroke="#C9A57A" stroke-width="1.5"/>
     <circle cx="8" cy="8" r="3" fill="#060907"/>
   </g>
-  <g id="radio-disabled" transform="translate(236,208)">
+  <g id="indicator-radiobutton-disabled" transform="translate(236,208)">
     <circle cx="8" cy="8" r="6.5" fill="#0D130F" stroke="#1D2A22" stroke-width="1.5"/>
   </g>
 

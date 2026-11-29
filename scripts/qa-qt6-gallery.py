@@ -84,6 +84,7 @@ def build_ui(mode: str) -> tuple[QWidget, list[QWidget]]:
     win = QWidget()
     win.setWindowTitle(labels["title"])
     win.resize(960, 620)
+    win.setWindowFlags(win.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
     root = QVBoxLayout(win)
     root.setContentsMargins(20, 16, 20, 16)
     root.setSpacing(12)

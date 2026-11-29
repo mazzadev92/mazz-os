@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""mazz-hw-adapt — Adaptation matérielle légère au démarrage de MAZZ OS (M3 SPROUT).
+
+Inspecte uniquement des données matérielles réelles (/proc, /sys, systemd-detect-virt),
+écrit /run/mazz-hw-profile.json et ajuste les paramètres de profil VM vs Workstation
+(ex. désactivation du flou KWin en VM VirtualBox NEM). N'installe jamais de pilote
+propriétaire automatiquement.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+GPU_VENDORS = {
+    "0x8086": "intel",
+    "0x1002": "amd",
+    "0x10de": "nvidia",
+    "0x15ad": "vmware",
+    "0x80ee": "virtualbox",
+    "0x1234": "qemu-bochs",
+    "0x1af4": "virtio",
+    "0x1b36": "qemu-qxl",
+}
+VIRTUAL_GPU_VENDORS = {"vmware", "virtualbox", "qemu-bochs", "virtio", "qemu-qxl"}
+
+
+def detect_virtualization(sys_root: Path, virt_override: str | None = None) -> tuple[bool, str]:
+    if virt_override is not None:
+        v = virt_override.strip().lower()
+        return (v not in ("", "none", "bare-metal"), v or "none")
+
+    detect_bin = shutil.which("systemd-detect-virt")
+    if detect_bin:
+        try:
+            proc = subprocess.run(
+                [detect_bin],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            out = proc.stdout.strip().lower()
+            if proc.returncode == 0 and out and out != "none":
+                return True, out
+            if out == "none":
+                return False, "none"
+        except OSError:
+            pass
+
+    dmi_product = sys_root / "class/dmi/id/product_name"
+    if dmi_product.is_file():
+        txt = dmi_product.read_text(encoding="utf-8", errors="ignore").strip().lower()
+        for marker in ("virtualbox", "qemu", "kvm", "vmware", "bochs", "standard pc"):
+            if marker in txt:
+                return True, marker
+    return False, "none"
+
+
+def detect_ram_mib(proc_root: Path) -> int:
+    meminfo = proc_root / "meminfo"
+    if not meminfo.is_file():
+        return 0
+    for line in meminfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if line.startswith("MemTotal:"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                return int(parts[1]) // 1024
+    return 0
+
+
+def detect_gpus(sys_root: Path) -> list[dict[str, str]]:
+    gpus: list[dict[str, str]] = []
+    pci_dir = sys_root / "bus/pci/devices"
+    if not pci_dir.is_dir():
+        return gpus
+    for dev in sorted(pci_dir.iterdir()):
+        class_file = dev / "class"
+        vendor_file = dev / "vendor"
+        device_file = dev / "device"
+        if not (class_file.is_file() and vendor_file.is_file()):
+            continue
+        cls = class_file.read_text(encoding="utf-8", errors="ignore").strip().lower()
+        # PCI display controller class: 0x0300xx (VGA), 0x0302xx (3D), 0x0380xx (Display)
+        if not cls.startswith("0x03"):
+            continue
+        vendor_hex = vendor_file.read_text(encoding="utf-8", errors="ignore").strip().lower()
+        device_hex = (
+            device_file.read_text(encoding="utf-8", errors="ignore").strip().lower()
+            if device_file.is_file()
+            else "unknown"
+        )
+        gpus.append(
+            {
+                "slot": dev.name,
+                "class": cls,
+                "vendor_id": vendor_hex,
+                "device_id": device_hex,
+                "vendor": GPU_VENDORS.get(vendor_hex, "other"),
+            }
+        )
+    return gpus
+
+
+def detect_storage(sys_root: Path) -> dict[str, list[str]]:
+    ssd: list[str] = []
+    hdd: list[str] = []
+    block_dir = sys_root / "block"
+    if not block_dir.is_dir():
+        return {"ssd": ssd, "hdd": hdd}
+    for dev in sorted(block_dir.iterdir()):
+        name = dev.name
+        if name.startswith(("loop", "ram", "zram", "sr", "fd")):
+            continue
+        rot = dev / "queue/rotational"
+        if not rot.is_file():
+            continue
+        val = rot.read_text(encoding="utf-8", errors="ignore").strip()
+        if val == "0":
+            ssd.append(name)
+        elif val == "1":
+            hdd.append(name)
+    return {"ssd": ssd, "hdd": hdd}
+
+
+def compute_hardware_profile(
+    sys_root: Path = Path("/sys"),
+    proc_root: Path = Path("/proc"),
+    virt_override: str | None = None,
+    force_profile: str | None = None,
+) -> dict:
+    is_vm, hypervisor = detect_virtualization(sys_root, virt_override=virt_override)
+    ram_mib = detect_ram_mib(proc_root)
+    gpus = detect_gpus(sys_root)
+    storage = detect_storage(sys_root)
+    vendors = {g["vendor"] for g in gpus}
+
+    if force_profile in ("vm", "workstation"):
+        profile = force_profile
+    elif is_vm or bool(vendors & VIRTUAL_GPU_VENDORS) or (0 < ram_mib <= 4500):
+        profile = "vm"
+    else:
+        profile = "workstation"
+
+    recommendations: list[str] = []
+    if "nvidia" in vendors:
+        recommendations.append(
+            "GPU NVIDIA detecte : installer le pilote proprietaire uniquement si souhaite via "
+            "`mazz install mazz-gpu-nvidia` (GPU pre-Maxwell : rester sur nouveau)."
+        )
+    if profile == "vm":
+        recommendations.append(
+            "Profil VM actif : flou KWin desactive et effets reduits pour fluidite maximale en VirtualBox/QEMU."
+        )
+
+    return {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "profile": profile,
+        "virtualized": is_vm,
+        "hypervisor": hypervisor,
+        "cpu_cores": os.cpu_count() or 1,
+        "ram_mib": ram_mib,
+        "gpus": gpus,
+        "nvidia_detected": "nvidia" in vendors,
+        "storage": storage,
+        "kwin_blur_enabled": profile != "vm",
+        "recommendations": recommendations,
+    }
+
+
+def apply_kwin_profile(profile_data: dict, etc_root: Path = Path("/etc")) -> None:
+    """Apply lightweight, reversible KWin blur setting according to VM vs Workstation profile."""
+    kwin_dropin = etc_root / "xdg/mazz-hw-kwin.conf"
+    try:
+        kwin_dropin.parent.mkdir(parents=True, exist_ok=True)
+        blur_val = "true" if profile_data["kwin_blur_enabled"] else "false"
+        kwin_dropin.write_text(
+            f"# Genere automatiquement par mazz-hw-adapt (profil: {profile_data['profile']})\n"
+            f"[Plugins]\n"
+            f"blurEnabled={blur_val}\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        # Non-fatal when executed without root privileges (e.g. inspection mode)
+        pass
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="MAZZ OS hardware adaptation service")
+    parser.add_argument("--sys-root", type=Path, default=Path("/sys"))
+    parser.add_argument("--proc-root", type=Path, default=Path("/proc"))
+    parser.add_argument("--etc-root", type=Path, default=Path("/etc"))
+    parser.add_argument("--out", type=Path, default=Path("/run/mazz-hw-profile.json"))
+    parser.add_argument("--virt", default=None, help="Override virtualization detection (for tests)")
+    parser.add_argument("--force", choices=["vm", "workstation"], default=None)
+    parser.add_argument("--print", dest="print_json", action="store_true")
+    args = parser.parse_args(argv)
+
+    data = compute_hardware_profile(
+        sys_root=args.sys_root,
+        proc_root=args.proc_root,
+        virt_override=args.virt,
+        force_profile=args.force,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    apply_kwin_profile(data, etc_root=args.etc_root)
+
+    if args.print_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

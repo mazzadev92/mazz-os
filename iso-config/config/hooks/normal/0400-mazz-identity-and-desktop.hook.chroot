@@ -124,11 +124,15 @@ if [ -f /usr/share/pixmaps/mazz/aengenium-systems-mark.png ]; then
   chmod 644 /etc/skel/.face.icon /etc/skel/.face
 fi
 
-cat > /etc/os-release <<'EOF'
+MAZZ_VER="0.1"
+if [ -f /var/cache/mazz-meta-repo/Packages.gz ]; then
+  MAZZ_VER="0.2"
+fi
+cat > /etc/os-release <<EOF
 PRETTY_NAME="MAZZ OS"
 NAME="MAZZ OS"
-VERSION_ID="0.1"
-VERSION="0.1"
+VERSION_ID="${MAZZ_VER}"
+VERSION="${MAZZ_VER}"
 VERSION_CODENAME=trixie
 ID=mazz
 ID_LIKE=debian

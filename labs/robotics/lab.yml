@@ -1,0 +1,30 @@
+id: robotics
+name: "MAZZ Lab — Robotique & ROS 2 Jazzy"
+discipline: PROTOTYPER
+image: "docker.io/library/ubuntu:24.04"
+container_name: "mazz-lab-robotics"
+isolation: rootless
+network: default
+summary: "Environnement isole Ubuntu 24.04 pour ROS 2 Jazzy, Gazebo Harmonic, MoveIt 2 et colcon."
+note: "ROS 2 cible officiellement Ubuntu ; il n'est jamais installe directement sur le socle Debian 13."
+init_packages:
+  - curl
+  - gnupg
+  - lsb-release
+  - locales
+  - build-essential
+  - cmake
+  - ninja-build
+  - python3-pip
+  - git
+post_create_commands:
+  - "locale-gen en_US.UTF-8 fr_FR.UTF-8 || true"
+  - "curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg"
+  - "echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu noble main' > /etc/apt/sources.list.d/ros2.list"
+  - "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ros-jazzy-ros-base python3-colcon-common-extensions python3-rosdep"
+  - "grep -q '/opt/ros/jazzy/setup.bash' /etc/bash.bashrc || echo 'source /opt/ros/jazzy/setup.bash' >> /etc/bash.bashrc"
+optional_extras:
+  - "sudo apt install ros-jazzy-desktop ros-jazzy-moveit ros-jazzy-ros-gz"
+export_apps:
+  - rviz2
+  - rqt

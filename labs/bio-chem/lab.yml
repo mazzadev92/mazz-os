@@ -1,0 +1,30 @@
+id: bio-chem
+name: "MAZZ Lab — Bio-informatique & Cheminformatique"
+discipline: MODELISER
+image: "docker.io/library/debian:trixie"
+container_name: "mazz-lab-bio-chem"
+isolation: rootless
+network: default
+summary: "Environnement isole pour RDKit, Biopython, OpenBabel, PyMOL, Avogadro 2, GROMACS et gestionnaire uv."
+note: "Evite tout conflit entre environnements Python scientifiques et paquets systeme Debian."
+init_packages:
+  - python3
+  - python3-pip
+  - python3-venv
+  - python3-rdkit
+  - python3-biopython
+  - python3-numpy
+  - python3-scipy
+  - openbabel
+  - pymol
+  - avogadro
+  - gromacs
+  - curl
+  - git
+post_create_commands:
+  - "python3 -c 'import rdkit, Bio; print(\"RDKit\", rdkit.__version__, \"Biopython\", Bio.__version__)'"
+optional_extras:
+  - "Installer uv dans le lab : curl -LsSf https://astral.sh/uv/install.sh | sh"
+export_apps:
+  - pymol
+  - avogadro2
